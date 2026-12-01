@@ -98,7 +98,7 @@
           <rect x="200" y="365" width="170" height="66" rx="6" fill="#eef0fa" stroke="#3a4280" stroke-width="1.5" />
           <text x="285" y="388" text-anchor="middle" font-size="15" fill="#212529">圖磚服務</text>
           <text x="285" y="406" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">縮放 7–14 預先畫好</text>
-          <text x="285" y="422" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">15 以上被讀到時才畫</text>
+          <text x="285" y="422" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">其餘被讀到時才畫</text>
         </g>
         <g class="box">
           <rect x="450" y="365" width="180" height="66" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
@@ -162,10 +162,10 @@
     <h2 class="h5 mt-4" id="tiles">線上圖磚 (tiles.rudymap.tw)</h2>
     <ul>
       <li>跟檔案下載是兩套：看圖磚時不經過分流器，也不用鏡像站。<code>tiles.rudymap.tw</code> 把每週的魯地圖 Mapsforge 地圖與主題畫成 PNG 圖磚。</li>
-      <li>分兩層：請求先到 Cloudflare 的快取，快取裡有就直接回；沒有才問後面的圖磚服務。圖磚服務對縮放層級 7–14 直接回預先畫好的圖磚；15 以上 (以及地圖範圍外) 是收到請求才當場畫，每張要多等一下，畫好之後同樣留在 Cloudflare 的快取裡。</li>
+      <li>分兩層：請求先到 Cloudflare 的快取，快取裡有就直接回；沒有才問後面的圖磚服務。圖磚服務對地圖範圍內縮放層級 7–14 的圖磚直接回預先畫好的；其餘 (6 以下、15 以上，以及地圖範圍外) 是收到請求才當場畫，每張要多等一下，畫好之後同樣留在 Cloudflare 的快取裡。</li>
       <li>每週建置：魯地圖週四發版，隔天 (週五上午) 圖磚服務的建置下載當週的地圖、主題與高程，把縮放層級 7–14 全部先畫好放進新版本，再部署上線。建置失敗時，上一版照常服務。</li>
-      <li>預暖：新版的圖磚網址都是新的，Cloudflare 的快取一開始是空的，第一個看到每一格的人都要等圖磚服務。所以部署之後，建置會經 Cloudflare 把新版縮放層級 7–12 全部、13–14 (整格同一個顏色的除外) 的 256 px 圖磚先讀一遍，把快取填起來。512 px 與 15 以上不預暖，有人讀到時才進快取。</li>
-      <li>樣式：預設、<code>clean</code> (沒有地形陰影與地表覆蓋，適合列印)、<code>nolabels</code> (山峰、地名、山屋營地不寫字，給 3D 地圖另外疊字用)、<code>underlay</code> (再拿掉這些的符號)。每種都有 256 px 與 512 px (<code>@2x</code>) 兩種。<code>clean</code> 與 <code>nolabels</code> 預先畫到縮放層級 12，13 以上在第一次被讀到時才畫。</li>
+      <li>預暖：新版的圖磚網址都是新的，Cloudflare 的快取一開始是空的，第一個看到每一格的人都要等圖磚服務。所以部署之後，建置會經 Cloudflare 把新版縮放層級 7–12 全部、13–14 (整格同一個顏色的除外) 的 256 px 圖磚先讀一遍，把快取填起來。其他的 (512 px、6 以下與 15 以上) 不預暖，有人讀到時才進快取。</li>
+      <li>樣式：預設、<code>clean</code> (沒有地形陰影與地表覆蓋，適合列印)、<code>nolabels</code> (山峰、地名、山屋營地不寫字，給 3D 地圖另外疊字用)、<code>underlay</code> (再拿掉這些的符號)。每種都有 256 px 與 512 px (<code>@2x</code>) 兩種。<code>clean</code> 與 <code>nolabels</code> 只預先畫縮放層級 7–12，13 以上在第一次被讀到時才畫。</li>
       <li>每週隨魯地圖更新一版，每版有自己的網址 (例如 <code>/20261126-9d7815ab/{z}/{x}/{y}.png</code>)，內容不會再變，可以一直快取；換週後舊版號的網址會回 404。目前版本由 <code>/tilejson</code> 告訴你 (快取 5 分鐘)；<code>/latest/…</code> 給不讀 tilejson 的軟體用，快取一天。</li>
       <li>只有一個入口，沒有備援。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已經快取的圖磚照常顯示，其他的看不到。每週建置拿不到當週的地圖時，圖磚照常服務，只是停在上一版。</li>
       <li>要給很多人看、需要不中斷，請自架 CDN 或快取，以 <code>tiles.rudymap.tw</code> 為來源；怎麼接見<a href="/developers#web-tiles">開發者整合</a>。</li>
@@ -199,7 +199,7 @@
           </tr>
           <tr>
             <td>分流器的程式或它所在的雲端平台</td>
-            <td>兩個入口一起停。鏡像站本身不受影響。</td>
+            <td>兩個入口一起停。鏡像站本身不受影響。線上圖磚的圖磚服務也在同一個雲端平台上，平台故障時只剩 Cloudflare 已經快取的圖磚看得到。</td>
             <td>從先前存下的鏡像站清單 (<a href="/v1/sites"><code>/v1/sites</code></a>) 挑一站直接下載。</td>
           </tr>
           <tr>
@@ -252,7 +252,7 @@ if ($request_method = OPTIONS) {
     <p>某個 <code>location</code> 裡有自己的 <code>add_header</code> 時，不會繼承 <code>server</code> 層的這幾行，要在那個 <code>location</code> 裡再寫一次。</p>
     <h3 class="h6 mt-3">分流器怎麼對鏡像站做健康檢查</h3>
     <ul>
-      <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 就算這個檔測不到，這個檔先不分到你的站。</li>
+      <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 的檔，3 秒後再試一次，兩次都失敗才算這個檔測不到，這個檔先不分到你的站。同一站重試又失敗累積 3 次後，就當這一站停了，這一輪其餘的檔不再重試。</li>
       <li>某個檔的修改時間比其他站舊 (發版後還在同步)，這個檔也先不分到你的站，追上後自動恢復。</li>
       <li>各站目前的狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>；全部的檔都測得到是正常，部分測不到是部分故障。</li>
     </ul>
