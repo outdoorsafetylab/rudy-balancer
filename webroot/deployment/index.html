@@ -44,13 +44,30 @@
     </p>
 
     <figure class="arch my-4">
-      <svg viewBox="0 0 640 340" role="img" aria-labelledby="arch-title">
-        <title id="arch-title">下載經入口轉址到鏡像站；線上圖磚另由 tiles.rudymap.tw 提供</title>
+      <svg viewBox="0 0 640 440" role="img" aria-labelledby="arch-title">
+        <title id="arch-title">魯地圖發版寫入上游，各鏡像站從上游同步；下載經入口轉址到鏡像站；線上圖磚另由 tiles.rudymap.tw 提供</title>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M0,0 L10,5 L0,10 z" fill="#3a4280" />
           </marker>
         </defs>
+        <g class="box">
+          <rect x="200" y="10" width="170" height="60" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
+          <text x="285" y="37" text-anchor="middle" font-size="15" fill="#212529">魯地圖發版</text>
+          <text x="285" y="57" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">每週，另有每日更新的檔</text>
+        </g>
+        <g class="box">
+          <rect x="450" y="10" width="180" height="60" rx="6" fill="#eef0fa" stroke="#3a4280" stroke-width="1.5" />
+          <text x="540" y="37" text-anchor="middle" font-size="15" fill="#212529">上游 (Cloudflare R2)</text>
+          <text x="540" y="57" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">鏡像站的同步來源</text>
+        </g>
+        <g class="flow" fill="none" stroke="#3a4280" stroke-width="1.5">
+          <path d="M370,40 L448,40" marker-end="url(#arrow)" />
+          <path d="M540,70 L540,118" marker-end="url(#arrow)" />
+        </g>
+        <text x="409" y="32" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">寫入</text>
+        <text x="548" y="99" class="sub" text-anchor="start" font-size="12" fill="#6c757d">各站自行同步</text>
+        <g transform="translate(0,100)">
         <g class="box">
           <rect x="10" y="95" width="120" height="60" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
           <text x="70" y="122" text-anchor="middle" font-size="15" fill="#212529">下載地圖的人</text>
@@ -87,9 +104,12 @@
         <text x="409" y="62" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">302</text>
         <text x="409" y="172" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">302</text>
         <text x="150" y="184" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">連不上時</text>
-        <text x="445" y="300" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">不經分流器與鏡像站</text>
+        <path d="M370,280 L540,280 L540,233" fill="none" stroke="#3a4280" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)" />
+        <text x="455" y="272" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">每週建置時經分流器下載地圖</text>
+        <text x="455" y="302" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">看圖磚時不經分流器與鏡像站</text>
+        </g>
       </svg>
-      <figcaption class="text-muted small">下載檔案時，入口只回轉址 (302)，檔案直接從鏡像站送出，不經過分流器。線上圖磚另由 tiles.rudymap.tw 提供，見<a href="#tiles">線上圖磚</a>。</figcaption>
+      <figcaption class="text-muted small">魯地圖發版時把檔案寫入上游，各鏡像站再各自從上游同步，所以發版後有先有後 (見<a href="#sync">同步</a>)。下載檔案時，入口只回轉址 (302)，檔案直接從鏡像站送出，不經過分流器。線上圖磚另由 tiles.rudymap.tw 提供，見<a href="#tiles">線上圖磚</a>。</figcaption>
     </figure>
 
     <h2 class="h5 mt-4">兩個入口</h2>
@@ -102,11 +122,17 @@
     <h2 class="h5 mt-4">鏡像站</h2>
     <ul>
       <li>鏡像站由志工架設，分散在不同的主機與網路業者。名單與各站權重在 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>，目前狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>。想架站的話見<a href="#mirrors">架設鏡像站</a>。</li>
-      <li>每週發版後，各站分別同步新檔，有先有後。</li>
-      <li>狀態頁也列出上游「Cloudflare R2 來源」：魯地圖每次發版寫入的那一份，鏡像站從它同步。分流器同樣每 30 分鐘檢查它，但不會把下載轉到它。上游缺檔或落後時，所有鏡像站都會跟著落後。</li>
     </ul>
 
-    <h2 class="h5 mt-4">分流器怎麼挑站</h2>
+    <h3 class="h6 mt-3" id="sync">同步</h3>
+    <ul>
+      <li>魯地圖每次發版 (每週一次，<code>drops/</code> 底下的檔每天更新) 把檔案寫入上游：Cloudflare R2 上的一份。</li>
+      <li>各鏡像站再各自從上游同步新檔。什麼時候同步、用什麼工具，由各站自行安排，所以發版後各站有先有後。</li>
+      <li>某個檔還沒同步到新版的站，那個檔暫時不分到它，追上後自動恢復 (見<a href="#pick">分流器怎麼挑站</a>)。</li>
+      <li>狀態頁也列出上游「Cloudflare R2 來源」。分流器同樣每 30 分鐘檢查它，但不會把下載轉到它。上游缺檔或落後時，所有鏡像站都會跟著落後。</li>
+    </ul>
+
+    <h2 class="h5 mt-4" id="pick">分流器怎麼挑站</h2>
     <ol>
       <li>每 30 分鐘測一次每個站的每個檔。測不到的不挑，所以一站故障，最慢約 30 分鐘後就不會再被分到。有設每月流量額度的站，用完了也先不挑。</li>
       <li>同一個檔，修改時間比其他站舊的 (發版後還在同步) 先不挑，追上後自動恢復，避免同一個用戶端接連下載的地圖與主題一個新版、一個舊版。各檔分別判斷：某個檔的新版若只在這次分不到的站 (那個檔測試失敗，或那站超過流量額度)，這個檔暫時只分得到舊版，搭配的檔卻可能已是新版。要確定搭配，請比對檔案裡的版本。</li>
@@ -117,10 +143,11 @@
 
     <h2 class="h5 mt-4" id="tiles">線上圖磚 (tiles.rudymap.tw)</h2>
     <ul>
-      <li>跟檔案下載是兩套：線上圖磚不經過分流器，也不用鏡像站。<code>tiles.rudymap.tw</code> 把每週的魯地圖 Mapsforge 地圖畫成圖磚：縮放層級 14 以下在每週發版時就全部畫好，15 以上在第一次被讀到時才畫；前面由 Cloudflare 快取。</li>
+      <li>跟檔案下載是兩套：看圖磚時不經過分流器，也不用鏡像站。<code>tiles.rudymap.tw</code> 是另一個圖磚服務，把每週的魯地圖 Mapsforge 地圖與主題畫成 PNG 圖磚，前面由 Cloudflare 快取。</li>
+      <li>每週更新：魯地圖週四發版後，圖磚服務的建置經分流器 (<code>rudymap.tw</code>) 從鏡像站下載當週的地圖、主題與高程，把縮放層級 7–14 全部先畫好放進新版本，部署上線，再把新版的縮放層級 7–12 與 13–14 (整格同一個顏色的除外) 預先讀一遍，讓 Cloudflare 的快取不是空的。15 以上在第一次被讀到時才畫。建置失敗時，上一版照常服務。</li>
+      <li>樣式：預設、<code>clean</code> (沒有地形陰影與地表覆蓋，適合列印)、<code>nolabels</code> (山峰、地名、山屋營地不寫字，給 3D 地圖另外疊字用)、<code>underlay</code> (再拿掉這些的符號)。每種都有 256 px 與 512 px (<code>@2x</code>) 兩種。<code>clean</code> 與 <code>nolabels</code> 預先畫到縮放層級 12，13 以上在第一次被讀到時才畫。</li>
       <li>每週隨魯地圖更新一版，每版有自己的網址 (例如 <code>/20261126-9d7815ab/{z}/{x}/{y}.png</code>)，內容不會再變，可以一直快取；換週後舊版號的網址會回 404。目前版本由 <code>/tilejson</code> 告訴你 (快取 5 分鐘)；<code>/latest/…</code> 給不讀 tilejson 的軟體用，快取一天。</li>
-      <li>只有一個入口，沒有備援。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已經快取的圖磚照常顯示，其他的看不到。</li>
-      <li>要給很多人看、需要不中斷，請自架 CDN 或快取，以 <code>tiles.rudymap.tw</code> 為來源；怎麼接見<a href="/developers#web-tiles">開發者整合</a>。</li>
+      <li>只有一個入口，沒有備援。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已經快取的圖磚照常顯示，其他的看不到。分流器或所有鏡像站停的時候，圖磚照常服務，只是那一週的新版建置會失敗、停在上一版。</li>      <li>要給很多人看、需要不中斷，請自架 CDN 或快取，以 <code>tiles.rudymap.tw</code> 為來源；怎麼接見<a href="/developers#web-tiles">開發者整合</a>。</li>
     </ul>
 
     <h2 class="h5 mt-4">失效模式</h2>
