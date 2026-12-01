@@ -118,13 +118,11 @@
         <text x="150" y="184" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">連不上時</text>
         <g class="flow" fill="none" stroke="#3a4280" stroke-width="1.5">
           <path d="M285,325 L285,363" marker-end="url(#arrow)" />
-          <path d="M540,365 L540,233" marker-end="url(#arrow)" stroke-dasharray="5 4" />
           <path d="M450,398 L372,398" marker-end="url(#arrow)" stroke-dasharray="5 4" />
           <path d="M450,372 L372,305" marker-end="url(#arrow)" stroke-dasharray="5 4" />
         </g>
         <text x="285" y="250" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">看圖磚：不經分流器與鏡像站</text>
         <text x="293" y="349" class="sub" text-anchor="start" font-size="12" fill="#6c757d">快取沒有時</text>
-        <text x="532" y="300" class="sub" text-anchor="end" font-size="12" fill="#6c757d">經分流器下載地圖</text>
         <text x="411" y="391" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">部署</text>
         <text x="428" y="338" class="sub" text-anchor="start" font-size="12" fill="#6c757d">預暖</text>
         </g>
@@ -165,11 +163,11 @@
     <ul>
       <li>跟檔案下載是兩套：看圖磚時不經過分流器，也不用鏡像站。<code>tiles.rudymap.tw</code> 把每週的魯地圖 Mapsforge 地圖與主題畫成 PNG 圖磚。</li>
       <li>分兩層：請求先到 Cloudflare 的快取，快取裡有就直接回；沒有才問後面的圖磚服務。圖磚服務對縮放層級 7–14 直接回預先畫好的圖磚；15 以上 (以及地圖範圍外) 是收到請求才當場畫，每張要多等一下，畫好之後同樣留在 Cloudflare 的快取裡。</li>
-      <li>每週建置：魯地圖週四發版，隔天 (週五上午) 圖磚服務的建置經分流器 (<code>rudymap.tw</code>) 從鏡像站下載當週的地圖、主題與高程，把縮放層級 7–14 全部先畫好放進新版本，再部署上線。建置失敗時，上一版照常服務。</li>
+      <li>每週建置：魯地圖週四發版，隔天 (週五上午) 圖磚服務的建置下載當週的地圖、主題與高程，把縮放層級 7–14 全部先畫好放進新版本，再部署上線。建置失敗時，上一版照常服務。</li>
       <li>預暖：新版的圖磚網址都是新的，Cloudflare 的快取一開始是空的，第一個看到每一格的人都要等圖磚服務。所以部署之後，建置會經 Cloudflare 把新版縮放層級 7–12 全部、13–14 (整格同一個顏色的除外) 的 256 px 圖磚先讀一遍，把快取填起來。512 px 與 15 以上不預暖，有人讀到時才進快取。</li>
       <li>樣式：預設、<code>clean</code> (沒有地形陰影與地表覆蓋，適合列印)、<code>nolabels</code> (山峰、地名、山屋營地不寫字，給 3D 地圖另外疊字用)、<code>underlay</code> (再拿掉這些的符號)。每種都有 256 px 與 512 px (<code>@2x</code>) 兩種。<code>clean</code> 與 <code>nolabels</code> 預先畫到縮放層級 12，13 以上在第一次被讀到時才畫。</li>
       <li>每週隨魯地圖更新一版，每版有自己的網址 (例如 <code>/20261126-9d7815ab/{z}/{x}/{y}.png</code>)，內容不會再變，可以一直快取；換週後舊版號的網址會回 404。目前版本由 <code>/tilejson</code> 告訴你 (快取 5 分鐘)；<code>/latest/…</code> 給不讀 tilejson 的軟體用，快取一天。</li>
-      <li>只有一個入口，沒有備援。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已經快取的圖磚照常顯示，其他的看不到。分流器或所有鏡像站停的時候，圖磚照常服務，只是那一週的新版建置會失敗、停在上一版。</li>
+      <li>只有一個入口，沒有備援。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已經快取的圖磚照常顯示，其他的看不到。每週建置拿不到當週的地圖時，圖磚照常服務，只是停在上一版。</li>
       <li>要給很多人看、需要不中斷，請自架 CDN 或快取，以 <code>tiles.rudymap.tw</code> 為來源；怎麼接見<a href="/developers#web-tiles">開發者整合</a>。</li>
     </ul>
 
