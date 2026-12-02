@@ -45,7 +45,7 @@
 
     <figure class="arch my-4">
       <svg viewBox="0 0 640 540" role="img" aria-labelledby="arch-title">
-        <title id="arch-title">魯地圖發版寫入上游，各鏡像站從上游同步；下載經入口轉址到鏡像站；線上圖磚由 Cloudflare 快取，快取沒有時才問後面的圖磚服務，圖磚服務每週建置、預先畫好並預暖快取</title>
+        <title id="arch-title">魯地圖發版寫入上游，各鏡像站從上游同步；Mapsforge 與 PMTiles 地圖檔經入口轉址到鏡像站；PNG 圖磚由 Cloudflare 快取，快取沒有時才問後面的圖磚服務，圖磚服務每週建置、預先畫好並預暖快取</title>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M0,0 L10,5 L0,10 z" fill="#3a4280" />
@@ -69,9 +69,15 @@
         <text x="548" y="99" class="sub" text-anchor="start" font-size="12" fill="#6c757d">各站自行同步</text>
         <g transform="translate(0,100)">
         <g class="box">
-          <rect x="10" y="95" width="120" height="60" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
-          <text x="70" y="122" text-anchor="middle" font-size="15" fill="#212529">下載地圖的人</text>
-          <text x="70" y="142" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">用應用程式或網頁</text>
+          <rect x="10" y="55" width="135" height="56" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
+          <text x="77" y="78" text-anchor="middle" font-size="15" fill="#212529">Mapsforge</text>
+          <text x="77" y="98" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">下載後離線用</text>
+          <rect x="10" y="125" width="135" height="56" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
+          <text x="77" y="148" text-anchor="middle" font-size="15" fill="#212529">PMTiles (測試中)</text>
+          <text x="77" y="168" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">線上分段讀或下載</text>
+          <rect x="10" y="265" width="135" height="60" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
+          <text x="77" y="292" text-anchor="middle" font-size="15" fill="#212529">PNG 圖磚</text>
+          <text x="77" y="312" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">線上看</text>
         </g>
         <g class="box entry">
           <rect x="200" y="40" width="170" height="60" rx="6" fill="#eef0fa" stroke="#3a4280" stroke-width="1.5" />
@@ -79,7 +85,7 @@
           <text x="285" y="87" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">主要入口</text>
           <rect x="200" y="150" width="170" height="60" rx="6" fill="#eef0fa" stroke="#3a4280" stroke-width="1.5" />
           <text x="285" y="177" text-anchor="middle" font-size="15" fill="#212529">rudy.oslab.tw</text>
-          <text x="285" y="197" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">備援入口</text>
+          <text x="285" y="197" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">備援入口 (主要入口連不上時)</text>
         </g>
         <g class="box">
           <rect x="450" y="20" width="180" height="210" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
@@ -107,27 +113,27 @@
           <text x="540" y="422" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">部署、預暖快取</text>
         </g>
         <g class="flow" fill="none" stroke="#3a4280" stroke-width="1.5">
-          <path d="M70,155 L70,283 Q70,295 82,295 L198,295" marker-end="url(#arrow)" />
-          <path d="M130,115 L198,75" marker-end="url(#arrow)" />
-          <path d="M130,135 L198,175" marker-end="url(#arrow)" stroke-dasharray="5 4" />
+          <path d="M145,83 L165,83 L165,153 L145,153" />
+          <path d="M165,118 L198,82" marker-end="url(#arrow)" />
+          <path d="M165,118 L198,168" marker-end="url(#arrow)" stroke-dasharray="5 4" />
+          <path d="M145,295 L198,295" marker-end="url(#arrow)" />
           <path d="M370,70 L448,70" marker-end="url(#arrow)" />
           <path d="M370,180 L448,180" marker-end="url(#arrow)" />
         </g>
         <text x="409" y="62" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">302</text>
         <text x="409" y="172" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">302</text>
-        <text x="150" y="184" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">連不上時</text>
         <g class="flow" fill="none" stroke="#3a4280" stroke-width="1.5">
           <path d="M285,325 L285,363" marker-end="url(#arrow)" />
           <path d="M450,398 L372,398" marker-end="url(#arrow)" stroke-dasharray="5 4" />
           <path d="M450,372 L372,305" marker-end="url(#arrow)" stroke-dasharray="5 4" />
         </g>
-        <text x="285" y="250" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">看圖磚：不經分流器與鏡像站</text>
+        <text x="285" y="250" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">不經分流器與鏡像站</text>
         <text x="293" y="349" class="sub" text-anchor="start" font-size="12" fill="#6c757d">快取沒有時</text>
         <text x="411" y="391" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">部署</text>
         <text x="428" y="338" class="sub" text-anchor="start" font-size="12" fill="#6c757d">預暖</text>
         </g>
       </svg>
-      <figcaption class="text-muted small">魯地圖發版時把檔案寫入上游，各鏡像站再各自從上游同步，所以發版後有先有後 (見<a href="#sync">同步</a>)。下載檔案時，入口只回轉址 (302)，檔案直接從鏡像站送出，不經過分流器。線上圖磚另由 tiles.rudymap.tw 提供：Cloudflare 快取沒有的圖磚才問後面的圖磚服務；每週建置時先畫好常用的縮放層級並預暖快取，見<a href="#tiles">線上圖磚</a>。</figcaption>
+      <figcaption class="text-muted small">魯地圖發版時把檔案寫入上游，各鏡像站再各自從上游同步，所以發版後有先有後 (見<a href="#sync">同步</a>)。Mapsforge 與 PMTiles 地圖檔 (整個下載，或線上分段讀取 PMTiles) 都經入口轉址 (302)，檔案直接從鏡像站送出，不經過分流器。PNG 圖磚另由 tiles.rudymap.tw 提供：Cloudflare 快取沒有的圖磚才問後面的圖磚服務；每週建置時先畫好常用的縮放層級並預暖快取，見<a href="#tiles">線上圖磚</a>。</figcaption>
     </figure>
 
     <h2 class="h5 mt-4">兩個入口</h2>
@@ -161,7 +167,7 @@
 
     <h2 class="h5 mt-4" id="tiles">線上圖磚 (tiles.rudymap.tw)</h2>
     <ul>
-      <li>跟檔案下載是兩套：看圖磚時不經過分流器，也不用鏡像站。<code>tiles.rudymap.tw</code> 把每週的魯地圖 Mapsforge 地圖與主題畫成 PNG 圖磚。</li>
+      <li>跟地圖檔是兩套：看 PNG 圖磚時不經過分流器，也不用鏡像站。<code>tiles.rudymap.tw</code> 把每週的魯地圖 Mapsforge 地圖與主題畫成 PNG 圖磚。線上地圖也可以改用 PMTiles：它是地圖檔，跟其他檔一樣經分流器從鏡像站讀取 (分段讀，不必整個下載；測試中，見<a href="/developers#web-pmtiles">開發者整合</a>)。</li>
       <li>分兩層：請求先到 Cloudflare 的快取，快取裡有就直接回；沒有才問後面的圖磚服務。圖磚服務對地圖範圍內縮放層級 7–14 的圖磚直接回預先畫好的；其餘 (6 以下、15 以上，以及地圖範圍外) 是收到請求才當場畫，每張要多等一下，畫好之後同樣留在 Cloudflare 的快取裡。</li>
       <li>每週建置：魯地圖週四發版，隔天 (週五上午) 圖磚服務的建置下載當週的地圖、主題與高程，把縮放層級 7–14 全部先畫好放進新版本，再部署上線。建置失敗時，上一版照常服務。</li>
       <li>預暖：新版的圖磚網址都是新的，Cloudflare 的快取一開始是空的，第一個看到每一格的人都要等圖磚服務。所以部署之後，建置會經 Cloudflare 把新版縮放層級 7–12 全部、13–14 (整格同一個顏色的除外) 的 256 px 圖磚先讀一遍，把快取填起來。其他的 (512 px、6 以下與 15 以上) 不預暖，有人讀到時才進快取。</li>
