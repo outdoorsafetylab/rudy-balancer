@@ -40,7 +40,7 @@
   <main class="container my-4 doc">
     <h1 class="h3">部署架構</h1>
     <p>
-      魯地圖的檔案由志工架設的鏡像站免費提供，分流器負責把每一次下載轉到其中一站。本頁說明這套架構怎麼避開故障，以及哪些情況會讓下載失敗、下游可以怎麼退。
+      魯地圖的檔案由志工架設的鏡像站免費提供，分流器負責把每一次下載 (包括線上分段讀取 PMTiles) 轉到其中一站；線上 PNG 圖磚另由 tiles.rudymap.tw 提供。本頁說明這兩套架構怎麼避開故障，以及哪些情況會讓下載或看圖失敗、下游可以怎麼退。
     </p>
 
     <figure class="arch my-4">
@@ -196,11 +196,11 @@
           <tr>
             <td>鏡像站發版後還在同步</td>
             <td>舊版的站暫時不分，不影響下載。</td>
-            <td>續傳直接打原本轉到的那一站並帶 <code>If-Range</code>，不要重新經入口，以免接到另一站或另一週的檔。</td>
+            <td>續傳直接打原本轉到的那一站並帶 <code>If-Range</code>，不要重新經入口，以免接到另一站或另一週的檔。線上分段讀取 PMTiles 也一樣：問入口一次，之後的分段都直接讀轉到的那一站。</td>
           </tr>
           <tr>
             <td>Cloudflare</td>
-            <td><code>rudymap.tw</code> 查不到；架在 Cloudflare 後面的鏡像站約 30 分鐘內被排除，其他站照常。</td>
+            <td><code>rudymap.tw</code> 查不到；架在 Cloudflare 後面的鏡像站約 30 分鐘內被排除，其他站照常。上游 (Cloudflare R2) 也在 Cloudflare，那段期間鏡像站同步不到新檔，手上已有的檔照常分流。</td>
             <td>改連 <code>rudy.oslab.tw</code>，路徑不變。</td>
           </tr>
           <tr>
