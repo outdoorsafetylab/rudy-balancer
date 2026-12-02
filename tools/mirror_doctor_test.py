@@ -204,6 +204,7 @@ class FolderRun(unittest.TestCase):
             code, out = self.run_main([], get)
             self.assertEqual(code, 1, out)
             self.assertIn("FAIL style/files.json", out)
+            self.assertIn("1 個檔：0 正常、0 有警告、1 失敗", out)
 
     def test_failed_probe_not_reported_twice(self):
         def unexpected(url):

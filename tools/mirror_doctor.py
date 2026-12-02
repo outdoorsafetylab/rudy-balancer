@@ -368,7 +368,8 @@ def main(argv=None):
             if folder is None or name in failed:  # a files.json that failed is reported already
                 continue
             members, problems = folder_members(args.base, folder, args.timeout)
-            results.extend(problems)
+            for bad, more in problems:  # the list's own file: one line in the summary, not two
+                results = [(n, p + more if n == bad else p) for n, p in results]
             if members:
                 results.extend(pool.map(lambda m: check_member(args.base, m[0], m[1], args.timeout), members))
 
