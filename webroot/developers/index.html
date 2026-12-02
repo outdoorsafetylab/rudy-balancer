@@ -112,7 +112,7 @@ new maplibregl.Map({ container: "map", style,
         <span>圖資：</span>
         <a class="btn btn-outline-secondary btn-sm" href="#app-tiles" data-pick="app-tiles">線上圖磚</a>
         <a class="btn btn-outline-secondary btn-sm" href="#app-mapsforge" data-pick="app-mapsforge">Mapsforge 離線地圖</a>
-        <a class="btn btn-outline-secondary btn-sm" href="#app-pmtiles" data-pick="app-pmtiles">向量版 PMTiles 離線地圖 (測試中)</a>
+        <a class="btn btn-outline-secondary btn-sm" href="#app-pmtiles" data-pick="app-pmtiles">向量版 PMTiles (測試中)</a>
       </div>
       <section data-kind="app-tiles">
         <h2 class="h5 mt-4" id="app-tiles">線上圖磚</h2>
@@ -161,7 +161,7 @@ new maplibregl.Map({ container: "map", style,
         <p>主題 zip 裡的 <code>MOI_OSM.pdf</code>、<code>MOI_OSM.png</code> 是圖例。主題內建的選單 (例如步道、等高線間距) 由應用程式依 XML 的 <code>stylemenu</code> 呈現；不做選單的應用程式照預設畫即可。</p>
       </section>
       <section data-kind="app-pmtiles">
-        <h2 class="h5 mt-4" id="app-pmtiles">向量版 PMTiles 離線地圖 (測試中)</h2>
+        <h2 class="h5 mt-4" id="app-pmtiles">向量版 PMTiles (測試中)</h2>
         <div class="alert alert-warning py-2" role="note">向量版還在測試，檔案與樣式的內容可能隨時調整。</div>
         <p>向量版是 PMTiles 格式，用 MapLibre 畫。每個地區有自己的地圖檔，多數地區另有高程檔，樣式所有地區共用一份；每週發布。以台灣為例：</p>
         <ul>
@@ -180,6 +180,7 @@ new maplibregl.Map({ container: "map", style,
           <li>全形標點在 zip 裡沒有字形。MapLibre Native (Android 13.7.1、iOS 7.0.0 實測) 會用手機字型畫；其他 SDK 或版本請用含全形括號的地名確認畫得出來。</li>
           <li>地圖檔 metadata 的 <code>attribution</code> 是 HTML (含連結)，原生畫面請先轉成純文字，或自行處理連結。</li>
         </ul>
+        <p>也可以不下載地圖檔，線上分段讀：地圖檔和高程檔先對 <code>rudymap.tw</code> 發一次 <code>HEAD</code>，之後的分段都直接讀它轉到的鏡像站網址 (<code>pmtiles://https://…</code>)，讀取開始失敗時再問一次分流器。應用程式的請求不帶 <code>Origin</code>，每次經分流器都可能分到另一站、接到另一份檔。樣式、字形與圖示照樣用解開的 zip。線上讀沒有訊號就看不到，要在山上用請下載。</p>
         <h3 class="h6 mt-3">版本與圖層開關</h3>
         <p>地圖檔 metadata 的 <code>version</code>、樣式 metadata 的 <code>taiwan-topo:version</code> 和 <code>version.txt</code> 相同，就是同一週的地圖和樣式。地圖檔 metadata 的 <code>taiwan-topo:dem_version</code> 是同地區高程檔的內容版本，只在高程改變時才變，沒變就不必重新下載高程檔。</p>
         <p>樣式 metadata 的 <code>taiwan-topo:overlays</code> 列出各個開關和它打開的分類，<code>taiwan-topo:style-cats</code> 是一直開著的分類，每個圖層的 <code>metadata["taiwan-topo:cats"]</code> 列出它需要的分類。需要的分類都開著，圖層才顯示，和魯地圖 Mapsforge 主題的選單相同。不做圖層開關的應用程式照樣式原樣畫即可。</p>
