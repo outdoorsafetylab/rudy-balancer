@@ -27,6 +27,12 @@ the balancer does); the balancer also leaves out a mirror over its monthly
 quota, which /v1/files does not show. Within one connection, 5 seconds bounds
 each socket operation rather than the whole request.
 
+A listed name ending in /files.json stands for a folder published as a
+whole (the unpacked PMTiles style). The mirror's own copy of it is read, and
+every file it names is checked for HEAD 200 and the size it gives. The MD5s
+are not checked, as that means downloading the folder; check them when you
+copy it.
+
 The exit status is 0 when nothing failed. Warnings (no strong ETag, no CORS)
 do not fail the run: a mirror without CORS still serves apps.
 """
@@ -89,6 +95,42 @@ def allows_range(values):
     return False
 
 
+FOLDER_LIST = "files.json"  # the file that stands for a folder, listing what is in it
+
+
+def folder_of(name):
+    """The folder a listed name stands for, or None for a plain file."""
+    if name.endswith("/" + FOLDER_LIST):
+        return name[:-len(FOLDER_LIST) - 1]
+    return None
+
+
+def folder_files(body):
+    """[(path, size)] from a folder's files.json; ValueError when it is not one."""
+    try:
+        data = json.loads(body)
+        out = [(f["path"], int(f["size"])) for f in data["files"]]
+    except (KeyError, TypeError, ValueError) as e:
+        raise ValueError("files.json 讀不懂：%s" % e)
+    for path, _ in out:
+        if not path or path.startswith("/") or ".." in path.split("/"):
+            raise ValueError("files.json 有不合法的路徑：%r" % path)
+    return out
+
+
+def evaluate_member(size, head):
+    """Problems for one file inside a folder: present, with the size files.json gives."""
+    if head is None:
+        return [("FAIL", "連不上")]
+    status, headers = head
+    if status != 200:
+        return [("FAIL", "HEAD 回 %d" % status)]
+    got = headers.get("content-length")
+    if got is None or int(got) != size:
+        return [("FAIL", "大小 %s，files.json 寫 %d" % (got, size))]
+    return []
+
+
 def evaluate(ref, head, range_status, cors_head, preflight):
     """Problems for one file: a list of (level, message), level FAIL or WARN.
 
@@ -131,10 +173,11 @@ def evaluate(ref, head, range_status, cors_head, preflight):
 
 # ---------------------------------------------------------------- network
 
-def request(method, url, headers=None, timeout=5, hops=5):
+def request(method, url, headers=None, timeout=5, hops=5, body=False):
     """(status, lower-cased headers, Access-Control-Allow-Headers values), following
     redirects with the same method, all within timeout seconds as the health
-    check's client does. Reads no body beyond what a HEAD returns."""
+    check's client does. Reads no body beyond what a HEAD returns, unless body
+    is set: then the body of a 200 is returned as a fourth value."""
     deadline = time.monotonic() + timeout
     for _ in range(hops + 1):
         left = deadline - time.monotonic()
@@ -155,13 +198,16 @@ def request(method, url, headers=None, timeout=5, hops=5):
             lower = {k.lower(): v for k, v in res.getheaders()}
             allow = res.headers.get_all("Access-Control-Allow-Headers") or []
             location = res.getheader("Location")
+            data = None
             if method == "GET":
-                res.read(1)
+                data = res.read() if body and status == 200 else res.read(1)
         finally:
             conn.close()
         if status in (301, 302, 303, 307, 308) and location:
             url = urllib.parse.urljoin(url, location)
             continue
+        if body:
+            return status, lower, allow, data
         return status, lower, allow
     raise RuntimeError("too many redirects")
 
@@ -171,17 +217,7 @@ RETRY_DELAY = 3  # seconds, as healthcheck.retryDelay
 
 def check(base, name, ref, timeout):
     url = base.rstrip("/") + "/" + urllib.parse.quote(name)
-    head = None
-    for attempt in range(2):  # a failed file is tried once more, as the health check does
-        if attempt:
-            time.sleep(RETRY_DELAY)
-        try:
-            status, headers, _ = request("HEAD", url, timeout=timeout)
-            head = (status, headers)
-        except Exception:
-            head = None
-        if head and head[0] == 200:
-            break
+    head = head_once(url, timeout)  # a failed file is tried once more, as the health check does
     if head is None:
         return name, evaluate(ref, None, None, None, None)
     status = head[0]
@@ -204,6 +240,44 @@ def check(base, name, ref, timeout):
     except Exception:
         preflight = None
     return name, evaluate(ref, head, range_status, cors_head, preflight)
+
+
+def head_once(url, timeout):
+    """(status, headers) of a HEAD, tried once more on failure; None if unreachable."""
+    head = None
+    for attempt in range(2):
+        if attempt:
+            time.sleep(RETRY_DELAY)
+        try:
+            status, headers, _ = request("HEAD", url, timeout=timeout)
+            head = (status, headers)
+        except Exception:
+            head = None
+        if head and head[0] == 200:
+            break
+    return head
+
+
+def folder_members(base, folder, timeout):
+    """[(name, size)] for the files the mirror's files.json names, or the problems
+    reading it as [(name, problems)] (a missing files.json is already a failure of
+    its own)."""
+    url = base.rstrip("/") + "/" + urllib.parse.quote(folder + "/" + FOLDER_LIST)
+    try:
+        status, _, _, data = request("GET", url, timeout=timeout * 4, body=True)
+    except Exception:
+        return None, []
+    if status != 200:
+        return None, []
+    try:
+        return [(folder + "/" + p, size) for p, size in folder_files(data)], []
+    except ValueError as e:
+        return None, [(folder + "/" + FOLDER_LIST, [("FAIL", str(e))])]
+
+
+def check_member(base, name, size, timeout):
+    url = base.rstrip("/") + "/" + urllib.parse.quote(name)
+    return name, evaluate_member(size, head_once(url, timeout))
 
 
 def files(timeout):
@@ -279,6 +353,14 @@ def main(argv=None):
     names = sorted(listing)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(lambda n: check(args.base, n, reference(listing[n]), args.timeout), names))
+        for name in names:
+            folder = folder_of(name)
+            if folder is None:
+                continue
+            members, problems = folder_members(args.base, folder, args.timeout)
+            results.extend(problems)
+            if members:
+                results.extend(pool.map(lambda m: check_member(args.base, m[0], m[1], args.timeout), members))
 
     for line in report(results, args.verbose):
         print(line)

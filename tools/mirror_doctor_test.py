@@ -136,5 +136,36 @@ class Report(unittest.TestCase):
         self.assertEqual(lines[:3], ["WARN a.zip", "       WARN 沒開 CORS", "OK   b.zip"])
 
 
+class Folder(unittest.TestCase):
+    def test_folder_of(self):
+        self.assertEqual(md.folder_of("rudymap_pmtiles_style/files.json"), "rudymap_pmtiles_style")
+        self.assertIsNone(md.folder_of("drops/hgtmix.zip"))
+        self.assertIsNone(md.folder_of("files.json"))
+
+    def test_folder_files(self):
+        body = b'{"version": "2026.12.03", "files": [{"path": "style.json", "size": 12, "md5": "x"},' \
+               b' {"path": "glyphs/Noto Sans Regular/0-255.pbf", "size": 34, "md5": "y"}]}'
+        self.assertEqual(md.folder_files(body),
+                         [("style.json", 12), ("glyphs/Noto Sans Regular/0-255.pbf", 34)])
+
+    def test_folder_files_rejects_what_is_not_a_list(self):
+        for body in (b"<html>", b"{}", b'{"files": [{"path": "a"}]}', b'{"files": [{"path": "a", "size": "x"}]}'):
+            with self.assertRaises(ValueError, msg=body):
+                md.folder_files(body)
+
+    def test_folder_files_rejects_paths_leaving_the_folder(self):
+        for path in ("/etc/passwd", "../a.zip", "a/../../b", ""):
+            body = ('{"files": [{"path": "%s", "size": 1}]}' % path).encode()
+            with self.assertRaises(ValueError, msg=path):
+                md.folder_files(body)
+
+    def test_member(self):
+        self.assertEqual(md.evaluate_member(1000, head()), [])
+        self.assertEqual(levels(md.evaluate_member(1000, None)), ["FAIL"])
+        self.assertEqual(levels(md.evaluate_member(1000, (404, {}))), ["FAIL"])
+        self.assertEqual(levels(md.evaluate_member(999, head())), ["FAIL"])
+        self.assertEqual(levels(md.evaluate_member(1000, head(content_length=None))), ["FAIL"])
+
+
 if __name__ == "__main__":
     unittest.main()
