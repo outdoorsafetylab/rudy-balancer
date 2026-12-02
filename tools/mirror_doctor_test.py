@@ -1,4 +1,6 @@
 """Tests for mirror_doctor's judgements: cd tools && python3 -m unittest mirror_doctor_test"""
+import contextlib
+import io
 import os
 import sys
 import unittest
@@ -149,7 +151,9 @@ class Folder(unittest.TestCase):
                          [("style.json", 12), ("glyphs/Noto Sans Regular/0-255.pbf", 34)])
 
     def test_folder_files_rejects_what_is_not_a_list(self):
-        for body in (b"<html>", b"{}", b'{"files": [{"path": "a"}]}', b'{"files": [{"path": "a", "size": "x"}]}'):
+        for body in (b"<html>", b"{}", b"[]", b'{"files": {}}', b'{"files": []}', b'{"files": [1]}',
+                     b'{"files": [{"path": "a"}]}', b'{"files": [{"path": "a", "size": "x"}]}',
+                     b'{"files": [{"path": 7, "size": 1}]}', b'{"files": [{"path": "a", "size": true}]}'):
             with self.assertRaises(ValueError, msg=body):
                 md.folder_files(body)
 
@@ -165,6 +169,48 @@ class Folder(unittest.TestCase):
         self.assertEqual(levels(md.evaluate_member(1000, (404, {}))), ["FAIL"])
         self.assertEqual(levels(md.evaluate_member(999, head())), ["FAIL"])
         self.assertEqual(levels(md.evaluate_member(1000, head(content_length=None))), ["FAIL"])
+
+
+class FolderRun(unittest.TestCase):
+    """main() with the network replaced: what a mirror's folder makes of the exit status."""
+
+    LISTING = {"style/files.json": [{"Status": 1, "LastModified": 1, "Size": 10}]}
+
+    def run_main(self, probe_problems, get):
+        saved = (md.files, md.check, md.request, md.head_once)
+        md.files = lambda timeout: self.LISTING
+        md.check = lambda base, name, ref, timeout: (name, probe_problems)
+        md.request = lambda method, url, headers=None, timeout=5, hops=5, body=False: get(url)
+        md.head_once = lambda url, timeout: head(content_length="3")
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                code = md.main(["https://m.example"])
+        finally:
+            md.files, md.check, md.request, md.head_once = saved
+        return code, out.getvalue()
+
+    def test_members_checked(self):
+        body = b'{"files": [{"path": "a.json", "size": 3}]}'
+        code, out = self.run_main([], lambda url: (200, {}, [], body))
+        self.assertEqual(code, 0)
+        self.assertIn("2 個檔：2 正常", out)
+
+    def test_list_that_cannot_be_read_fails(self):
+        def boom(url):
+            raise TimeoutError("timed out")
+        for get in (lambda url: (503, {}, [], None), boom,
+                    lambda url: (200, {}, [], b'{"files": {}}')):
+            code, out = self.run_main([], get)
+            self.assertEqual(code, 1, out)
+            self.assertIn("FAIL style/files.json", out)
+
+    def test_failed_probe_not_reported_twice(self):
+        def unexpected(url):
+            raise AssertionError("files.json read after its check failed")
+        code, out = self.run_main([("FAIL", "HEAD 回 404")], unexpected)
+        self.assertEqual(code, 1)
+        self.assertEqual(out.count("FAIL style/files.json"), 1)
 
 
 if __name__ == "__main__":

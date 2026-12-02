@@ -109,12 +109,20 @@ def folder_files(body):
     """[(path, size)] from a folder's files.json; ValueError when it is not one."""
     try:
         data = json.loads(body)
-        out = [(f["path"], int(f["size"])) for f in data["files"]]
-    except (KeyError, TypeError, ValueError) as e:
+    except ValueError as e:
         raise ValueError("files.json 讀不懂：%s" % e)
-    for path, _ in out:
-        if not path or path.startswith("/") or ".." in path.split("/"):
-            raise ValueError("files.json 有不合法的路徑：%r" % path)
+    entries = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("files.json 沒有檔案清單 (files 不是非空的陣列)")
+    out = []
+    for f in entries:
+        path = f.get("path") if isinstance(f, dict) else None
+        size = f.get("size") if isinstance(f, dict) else None
+        if not isinstance(path, str) or not path or path.startswith("/") or ".." in path.split("/"):
+            raise ValueError("files.json 有不合法的路徑：%r" % (path,))
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+            raise ValueError("files.json 的 %s 大小不合法：%r" % (path, size))
+        out.append((path, size))
     return out
 
 
@@ -259,20 +267,21 @@ def head_once(url, timeout):
 
 
 def folder_members(base, folder, timeout):
-    """[(name, size)] for the files the mirror's files.json names, or the problems
-    reading it as [(name, problems)] (a missing files.json is already a failure of
-    its own)."""
-    url = base.rstrip("/") + "/" + urllib.parse.quote(folder + "/" + FOLDER_LIST)
+    """([(name, size)], []) for the files the mirror's files.json names, or
+    (None, [(name, problems)]) when it cannot be read. Called only once files.json
+    itself passed its check, so failing to read it now is a failure of its own."""
+    name = folder + "/" + FOLDER_LIST
+    url = base.rstrip("/") + "/" + urllib.parse.quote(name)
     try:
         status, _, _, data = request("GET", url, timeout=timeout * 4, body=True)
-    except Exception:
-        return None, []
+    except Exception as e:
+        return None, [(name, [("FAIL", "讀不到 files.json：%s" % (e or type(e).__name__))])]
     if status != 200:
-        return None, []
+        return None, [(name, [("FAIL", "讀 files.json 回 %d" % status)])]
     try:
         return [(folder + "/" + p, size) for p, size in folder_files(data)], []
     except ValueError as e:
-        return None, [(folder + "/" + FOLDER_LIST, [("FAIL", str(e))])]
+        return None, [(name, [("FAIL", str(e))])]
 
 
 def check_member(base, name, size, timeout):
@@ -353,9 +362,10 @@ def main(argv=None):
     names = sorted(listing)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(lambda n: check(args.base, n, reference(listing[n]), args.timeout), names))
+        failed = {n for n, problems in results if any(lv == "FAIL" for lv, _ in problems)}
         for name in names:
             folder = folder_of(name)
-            if folder is None:
+            if folder is None or name in failed:  # a files.json that failed is reported already
                 continue
             members, problems = folder_members(args.base, folder, args.timeout)
             results.extend(problems)

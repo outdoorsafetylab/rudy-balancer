@@ -156,7 +156,15 @@ func TestUnknownEndpointPathsAre404(t *testing.T) {
 	if got, _ := match.Route.GetPathTemplate(); got != "/v1/hgtmix.zip" {
 		t.Errorf("/v1/hgtmix.zip matched %q", got)
 	}
-	// The PMTiles style folder in mirrors.yaml has its route.
+	// The PMTiles style folder in mirrors.yaml has its route, and files.json
+	// stands for it: mirror_doctor expands a folder by that name.
+	m, err := mirror.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Folders["rudymap_pmtiles_style"]; got != "files.json" {
+		t.Errorf("rudymap_pmtiles_style stands for %q, want files.json", got)
+	}
 	match = mux.RouteMatch{}
 	r.Match(httptest.NewRequest("GET", "/v1/rudymap_pmtiles_style/glyphs/Noto%20Sans%20Regular/0-255.pbf", nil), &match)
 	if match.Route == nil {
