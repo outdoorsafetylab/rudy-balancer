@@ -107,10 +107,10 @@
           <text x="285" y="422" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">其餘被讀到時才畫</text>
         </g>
         <g class="box">
-          <rect x="450" y="365" width="180" height="66" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
-          <text x="540" y="388" text-anchor="middle" font-size="15" fill="#212529">每週建置</text>
-          <text x="540" y="406" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">下載地圖、先畫 7–14</text>
-          <text x="540" y="422" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">部署、預暖快取</text>
+          <rect x="450" y="315" width="180" height="66" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
+          <text x="540" y="338" text-anchor="middle" font-size="15" fill="#212529">每週建置</text>
+          <text x="540" y="356" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">下載地圖、先畫 7–14</text>
+          <text x="540" y="372" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">部署、預暖快取</text>
         </g>
         <g class="flow" fill="none" stroke="#3a4280" stroke-width="1.5">
           <path d="M145,83 L165,83 L165,153 L145,153" />
@@ -124,13 +124,13 @@
         <text x="409" y="172" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">302</text>
         <g class="flow" fill="none" stroke="#3a4280" stroke-width="1.5">
           <path d="M285,325 L285,363" marker-end="url(#arrow)" />
-          <path d="M450,398 L372,398" marker-end="url(#arrow)" stroke-dasharray="5 4" />
-          <path d="M450,372 L372,305" marker-end="url(#arrow)" stroke-dasharray="5 4" />
+          <path d="M450,366 L372,396" marker-end="url(#arrow)" stroke-dasharray="5 4" />
+          <path d="M450,330 L372,300" marker-end="url(#arrow)" stroke-dasharray="5 4" />
         </g>
         <text x="285" y="250" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">不經分流器與鏡像站</text>
         <text x="293" y="349" class="sub" text-anchor="start" font-size="12" fill="#6c757d">快取沒有時</text>
-        <text x="411" y="391" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">部署</text>
-        <text x="428" y="338" class="sub" text-anchor="start" font-size="12" fill="#6c757d">預暖</text>
+        <text x="405" y="402" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">部署</text>
+        <text x="411" y="305" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">預暖</text>
         </g>
       </svg>
       <figcaption class="text-muted small">魯地圖發版時把檔案寫入上游，各鏡像站再各自從上游同步，所以發版後有先有後 (見<a href="#sync">同步</a>)。Mapsforge 與 PMTiles 地圖檔 (整個下載，或線上分段讀取 PMTiles) 都經入口轉址 (302)，檔案直接從鏡像站送出，不經過分流器。PNG 圖磚另由 tiles.rudymap.tw 提供：Cloudflare 快取沒有的圖磚才問後面的圖磚服務；每週建置時先畫好常用的縮放層級並預暖快取，見<a href="#tiles">線上圖磚</a>。</figcaption>
