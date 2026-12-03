@@ -220,10 +220,19 @@ class FolderRun(unittest.TestCase):
         code, out = self.run_main([], lambda url: fetched.append(url) or get(url))
         self.assertEqual(code, 0, out)
         self.assertIn("2 個檔：2 正常", out)  # files.json once, a.json; other.zip only with --release
-        self.assertNotIn("https://m.example/style/files.json", fetched)
+        self.assertIn("https://m.example/style/files.json", fetched)  # its MD5 is checked too
+
+    def test_folder_list_md5_mismatch_fails(self):
+        # same size and date as the good copy, so only its MD5 tells
+        files = {"md5sum.txt": self.LIST, "style/a.json": b"abc", "style/files.json": b"x"}
+        code, out = self.run_main([], self.serve(files))
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.count("FAIL style/files.json"), 1)
+        self.assertIn("2 個檔：1 正常、0 有警告、1 失敗", out)
 
     def test_md5_mismatch_fails(self):
-        code, out = self.run_main([], self.serve({"md5sum.txt": self.LIST, "style/a.json": b"old"}))
+        code, out = self.run_main([], self.serve({"md5sum.txt": self.LIST, "style/a.json": b"old",
+                                                   "style/files.json": b"a"}))
         self.assertEqual(code, 1)
         self.assertIn("FAIL style/a.json", out)
         self.assertIn("2 個檔：1 正常、0 有警告、1 失敗", out)
@@ -257,7 +266,7 @@ class FolderRun(unittest.TestCase):
         self.assertIn("1 個檔：0 正常、0 有警告、1 失敗", out)
 
     def test_release_checks_the_other_files(self):
-        files = {"md5sum.txt": self.LIST, "style/a.json": b"abc"}
+        files = {"md5sum.txt": self.LIST, "style/a.json": b"abc", "style/files.json": b"a"}
         asked = []
         code, out = self.run_main([], self.serve(files), ["--release"],
                                   lambda url, timeout: asked.append(url) or head())
@@ -267,6 +276,15 @@ class FolderRun(unittest.TestCase):
         code, out = self.run_main([], self.serve(files), ["--release"], lambda url, timeout: (404, {}))
         self.assertEqual(code, 1)
         self.assertIn("FAIL other.zip", out)
+
+    def test_release_reports_a_missing_folder_once(self):
+        asked = []
+        code, out = self.run_main([("FAIL", "HEAD 回 404")], self.serve({"md5sum.txt": self.LIST}), ["--release"],
+                                  lambda url, timeout: asked.append(url) or head())
+        self.assertEqual(code, 1)
+        self.assertEqual(asked, ["https://m.example/other.zip"])  # not each file of the folder again
+        self.assertEqual(out.count("FAIL style/files.json"), 1)
+        self.assertIn("2 個檔：1 正常、0 有警告、1 失敗", out)
 
 
 if __name__ == "__main__":

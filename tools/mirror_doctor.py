@@ -414,15 +414,24 @@ def main(argv=None):
                 results.append((RELEASE_LIST, [("FAIL", problem)]))
                 entries = []
             members = []  # (name, md5): each file once, and not the balancer's own files again
+            listed_md5 = []  # (files.json, md5): checked too, reported on its own row
             seen = set(listing)
+            md5_of = dict(entries)
             for listed, folder in folders:
                 inside = [(p, m) for p, m in entries if p.startswith(folder + "/")]
                 if entries and not inside:
                     msg = ("WARN", "md5sum.txt 沒列出 %s/ 裡的檔，資料夾沒有檢查 (清單還是舊格式？)" % folder)
                     results = [(n, p + [msg] if n == listed else p) for n, p in results]
+                if listed in md5_of:
+                    listed_md5.append((listed, md5_of[listed]))
                 members += [(p, m) for p, m in inside if p not in seen]
                 seen.update(p for p, _ in inside)
-            others = [p for p, _ in entries if p not in seen] if args.release else []
+            # a folder whose files.json failed is missing as a whole: one failure, not one per file
+            gone = [folder_of(n) + "/" for n in failed if folder_of(n)]
+            others = [p for p, _ in entries if p not in seen and not p.startswith(tuple(gone))] \
+                if args.release else []
+            for listed, problems in pool.map(lambda e: check_member(args.base, e[0], e[1], args.timeout), listed_md5):
+                results = [(n, p + problems if n == listed else p) for n, p in results]
             results.extend(pool.map(lambda e: check_member(args.base, e[0], e[1], args.timeout), members))
             results.extend(pool.map(lambda n: check_present(args.base, n, args.timeout), others))
 
