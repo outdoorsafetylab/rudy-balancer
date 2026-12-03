@@ -245,12 +245,21 @@ func TestServeStyle(t *testing.T) {
 	if rec = serve("GET", "/v1/style/style.json", "rudymap.tw", nil); rec.Code != http.StatusBadGateway {
 		t.Errorf("no mirror has the folder: %d, want 502", rec.Code)
 	}
+	// nor with a copy cached from before the last mirror went
+	sites = []*model.Site{good}
+	if rec = serve("GET", "/v1/style/style.json", "rudymap.tw", nil); rec.Code != http.StatusOK {
+		t.Fatalf("GET: %d", rec.Code)
+	}
+	sites = nil
+	if rec = serve("GET", "/v1/style/style.json", "rudymap.tw", nil); rec.Code != http.StatusBadGateway {
+		t.Errorf("no mirror left, style cached: %d, want 502", rec.Code)
+	}
 }
 
 func TestAcceptsGzip(t *testing.T) {
 	for header, want := range map[string]bool{
 		"gzip": true, "gzip, deflate, br": true, "br, GZIP;q=0.5": true, "*": true,
-		"": false, "br": false, "gzip;q=0": false, "gzip;q=0.0, br": false, "*;q=0": false, "gzip;q=0, *": false,
+		"": false, "br": false, "gzip;q=0": false, "gzip;q=0.0, br": false, "*;q=0": false, "gzip;q=0, *": false, "*, gzip;q=0": false, "br, *": true,
 	} {
 		if got := acceptsGzip(header); got != want {
 			t.Errorf("acceptsGzip(%q) = %v, want %v", header, got, want)
@@ -281,5 +290,43 @@ func TestRecorded(t *testing.T) {
 		if got := recorded(r); got != c.want {
 			t.Errorf("%s origin=%q range=%q: recorded %v, want %v", c.method, c.origin, c.rng, got, c.want)
 		}
+	}
+}
+
+// fetchStyle in a fixed order: a failing mirror listed several times (its
+// weight) is asked once before the next, and another mirror first still finds
+// the cached copy.
+func TestFetchStyleOrder(t *testing.T) {
+	var good, gone int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/good/s/style.json", "/other/s/style.json":
+			atomic.AddInt32(&good, 1)
+			_, _ = io.WriteString(w, relativeStyle)
+		default:
+			atomic.AddInt32(&gone, 1)
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	host := strings.TrimPrefix(srv.URL, "http://")
+	src := func(prefix string) *model.Source {
+		return &model.Source{Site: &model.Site{Name: prefix, Host: host, Prefix: "/" + prefix, RedirectScheme: "http"}, SiteName: prefix}
+	}
+	styleCache.Lock()
+	styleCache.m = map[string]*cachedStyle{}
+	styleCache.Unlock()
+	bad := src("gone")
+	if _, err := fetchStyle(context.Background(), []*model.Source{bad, bad, bad, bad, src("good")}, "s", "s/style.json"); err != nil {
+		t.Fatal(err)
+	}
+	if gone != 1 || good != 1 {
+		t.Errorf("failing mirror asked %d times, good one %d; want 1 and 1", gone, good)
+	}
+	if _, err := fetchStyle(context.Background(), []*model.Source{src("other"), src("good")}, "s", "s/style.json"); err != nil {
+		t.Fatal(err)
+	}
+	if good != 1 {
+		t.Errorf("another mirror first fetched again (%d), want the cached copy", good)
 	}
 }

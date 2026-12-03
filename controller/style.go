@@ -174,6 +174,10 @@ func requestBase(r *http.Request) (string, error) {
 // the first of sources that serves it. sources may hold a mirror more than
 // once (once per unit of weight); each is tried once.
 func fetchStyle(ctx context.Context, sources []*model.Source, folder, path string) ([]byte, error) {
+	// with no mirror left to read what the style names, a cached copy is no use
+	if len(sources) == 0 {
+		return nil, fmt.Errorf("no mirror has %s", path)
+	}
 	styleCache.Lock()
 	c := styleCache.m[path]
 	styleCache.Unlock()
@@ -263,9 +267,10 @@ func serveStyle(w http.ResponseWriter, r *http.Request, sources []*model.Source,
 	}
 }
 
-// acceptsGzip is whether an Accept-Encoding value allows gzip: listed (or *)
-// without q=0.
+// acceptsGzip is whether an Accept-Encoding value allows gzip: listed without
+// q=0, or not listed and * is, without q=0 (a listed gzip wins over *).
 func acceptsGzip(header string) bool {
+	star := false
 	for _, part := range strings.Split(header, ",") {
 		fields := strings.Split(part, ";")
 		coding := strings.ToLower(strings.TrimSpace(fields[0]))
@@ -283,9 +288,7 @@ func acceptsGzip(header string) bool {
 		if coding == "gzip" {
 			return q > 0
 		}
-		if q > 0 {
-			return true
-		}
+		star = q > 0
 	}
-	return false
+	return star
 }
