@@ -3,6 +3,7 @@ package middleware
 import (
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -48,7 +49,8 @@ func TestDumpEncodedBody(t *testing.T) {
 	for _, c := range []struct {
 		encoding string
 		body     []byte
-	}{{"gzip", gz.Bytes()}, {"", []byte(`{"version":8}`)}} {
+		want     string // the dump's Response.Body
+	}{{"gzip", gz.Bytes(), "null"}, {"", []byte(`{"version":8}`), `{"version":8}`}} {
 		d := &responseDumper{w: httptest.NewRecorder()}
 		d.Header().Set("Content-Type", "application/json")
 		if c.encoding != "" {
@@ -56,8 +58,22 @@ func TestDumpEncodedBody(t *testing.T) {
 		}
 		d.WriteHeader(http.StatusOK)
 		_, _ = d.Write(c.body)
-		if err := dump(httptest.NewRequest("GET", "/v1/style/style.json", nil), nil, d); err != nil {
+		r := httptest.NewRequest("GET", "/v1/style/style.json", nil)
+		if err := dump(r, nil, d); err != nil {
 			t.Errorf("Content-Encoding %q: %v", c.encoding, err)
+		}
+		b, err := dumpJSON(r, nil, d)
+		if err != nil {
+			t.Fatalf("Content-Encoding %q: %v", c.encoding, err)
+		}
+		var out struct {
+			Response struct{ Body json.RawMessage }
+		}
+		if err := json.Unmarshal(b, &out); err != nil {
+			t.Fatal(err)
+		}
+		if string(out.Response.Body) != c.want {
+			t.Errorf("Content-Encoding %q: Response.Body %s, want %s", c.encoding, out.Response.Body, c.want)
 		}
 	}
 }
