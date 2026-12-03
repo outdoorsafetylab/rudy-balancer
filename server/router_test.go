@@ -115,7 +115,7 @@ func TestFileRoutesAnswerPreflight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	paths := []string{"/v1/MOI_OSM_Taiwan_TOPO_Rudy.map.zip", "/v1" + m.ViaLinks()[0].Path()}
+	paths := []string{"/v1/MOI_OSM_Taiwan_TOPO_Rudy.map.zip", "/v1/rudymap_regions.json", "/v1/AW3D30_OSM_Alps-Core_TOPO_Rudy.pmtiles", "/v1" + m.ViaLinks()[0].Path()}
 	for _, path := range paths {
 		req := httptest.NewRequest("OPTIONS", path, nil)
 		req.Header.Set("Origin", "https://cairn.tw")
