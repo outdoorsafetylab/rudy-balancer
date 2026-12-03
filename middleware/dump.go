@@ -73,6 +73,17 @@ type response struct {
 }
 
 func dump(r *http.Request, data []byte, d *responseDumper) error {
+	b, err := dumpJSON(r, data, d)
+	if err != nil {
+		log.Errorf("Failed to marshal dump: %s", err.Error())
+		return err
+	}
+	log.Debugf("%s", string(b))
+	return nil
+}
+
+// dumpJSON is the dump of a request and its response, as JSON.
+func dumpJSON(r *http.Request, data []byte, d *responseDumper) ([]byte, error) {
 	out := &struct {
 		Request  *request
 		Response *response
@@ -100,7 +111,8 @@ func dump(r *http.Request, data []byte, d *responseDumper) error {
 	}
 	out.Response.Headers = d.Header()
 	data = d.b.Bytes()
-	if len(data) > 0 {
+	// a compressed body (the balancer's gzipped style) is not JSON or text
+	if len(data) > 0 && d.Header().Get("Content-Encoding") == "" {
 		ctype := d.Header().Get("Content-Type")
 		if strings.HasPrefix(ctype, "application/json") {
 			out.Response.Body = json.RawMessage(data)
@@ -108,13 +120,7 @@ func dump(r *http.Request, data []byte, d *responseDumper) error {
 			out.Request.Body = string(data)
 		}
 	}
-	data, err := json.Marshal(out)
-	if err != nil {
-		log.Errorf("Failed to marshal dump: %s", err.Error())
-		return err
-	}
-	log.Debugf("%s", string(data))
-	return nil
+	return json.Marshal(out)
 }
 
 // redact drops the headers that carry the client's address, which the
