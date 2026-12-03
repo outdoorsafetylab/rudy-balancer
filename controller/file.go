@@ -30,6 +30,12 @@ type FileController struct {
 	// <path> in that mirror's folder. Such reads are a web page's assets, not
 	// downloads, so they are not recorded (#63).
 	Folder string
+	// Styles are the paths in Folder served rewritten instead of redirected
+	// (see style.go).
+	Styles map[string]bool
+	// Endpoint is the path the balancer's routes are under (/v1), for the
+	// URLs a rewritten style names.
+	Endpoint string
 	// sources stands in for dao.FileDao.GetSources in tests.
 	sources func(ctx context.Context, file string, corsOnly bool) ([]*model.Source, error)
 }
@@ -64,6 +70,21 @@ func (c *FileController) Download(w http.ResponseWriter, r *http.Request) {
 			return dao.GetSources(file, corsOnly)
 		}
 	}
+	if c.Folder != "" && c.Styles[mux.Vars(r)["path"]] {
+		// fetched by the balancer, so any mirror with the folder will do
+		sources, err := getSources(r.Context(), c.File, false)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if len(sources) > 1 {
+			// start at a random mirror, then try the others
+			i := rand.Intn(len(sources))
+			sources = append(sources[i:len(sources):len(sources)], sources[:i]...)
+		}
+		serveStyle(w, r, sources, c.Endpoint, c.Folder, c.Folder+"/"+mux.Vars(r)["path"])
+		return
+	}
 	corsOnly := r.Header.Get("Origin") != ""
 	sources, err := getSources(r.Context(), c.File, corsOnly)
 	if err != nil {
@@ -94,7 +115,7 @@ func (c *FileController) Download(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, src.URL, http.StatusFound)
 	stop := time.Now()
-	if r.Method != "GET" {
+	if !recorded(r) {
 		return
 	}
 	go func() {
@@ -157,4 +178,15 @@ func (c *FileController) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, r, files)
+}
+
+// recorded is whether a redirect counts as a download. A HEAD does not, nor
+// does a web page reading part of a file (Origin and Range, as MapLibre reads
+// a PMTiles archive through the balancer's style): a map pans with many such
+// reads, and each would otherwise count as a download of the whole file.
+func recorded(r *http.Request) bool {
+	if r.Method != http.MethodGet {
+		return false
+	}
+	return r.Header.Get("Origin") == "" || r.Header.Get("Range") == ""
 }

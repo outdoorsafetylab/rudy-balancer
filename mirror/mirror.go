@@ -17,8 +17,11 @@ type Mirror struct {
 	// to the file in it that stands for it. The health check probes that file
 	// like any listed one, and /v1/<folder>/<path> picks a mirror by it (#63).
 	Folders map[string]string
-	Sites   []*model.Site
-	Apps    []*model.App
+	// Styles are files in a folder (<folder>/<path>) the balancer serves
+	// itself, with their relative paths made absolute (controller/style.go).
+	Styles []string
+	Sites  []*model.Site
+	Apps   []*model.App
 }
 
 func load() (*Mirror, error) {
@@ -59,6 +62,12 @@ func load() (*Mirror, error) {
 			meta.Files = make(map[string][]string)
 		}
 		meta.Files["folders"] = append(meta.Files["folders"], FolderProbe(folder, probe))
+	}
+	for _, style := range meta.Styles {
+		folder, path, ok := strings.Cut(style, "/")
+		if !ok || path == "" || meta.Folders[folder] == "" || !strings.HasSuffix(path, ".json") {
+			return nil, fmt.Errorf("style %q is not a .json file in a listed folder", style)
+		}
 	}
 	files := make(map[string]string)
 	for _, list := range meta.Files {
@@ -123,6 +132,17 @@ func load() (*Mirror, error) {
 		}
 	}
 	return meta, nil
+}
+
+// FolderStyles are the paths in folder of the styles the balancer serves itself.
+func (m *Mirror) FolderStyles(folder string) map[string]bool {
+	styles := map[string]bool{}
+	for _, style := range m.Styles {
+		if f, path, _ := strings.Cut(style, "/"); f == folder {
+			styles[path] = true
+		}
+	}
+	return styles
 }
 
 // FolderProbe is the listed file that stands for a folder.

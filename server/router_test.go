@@ -144,7 +144,7 @@ func TestUnknownEndpointPathsAre404(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/v1/no-such-file.zip", "/v1/rudymap_pmtiles_style/style.json"} {
+	for _, path := range []string{"/v1/no-such-file.zip", "/v1/no-such-folder/style.json"} {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest("HEAD", path, nil))
 		if w.Code != http.StatusNotFound {
@@ -155,6 +155,31 @@ func TestUnknownEndpointPathsAre404(t *testing.T) {
 	r.Match(httptest.NewRequest("GET", "/v1/hgtmix.zip", nil), &match)
 	if got, _ := match.Route.GetPathTemplate(); got != "/v1/hgtmix.zip" {
 		t.Errorf("/v1/hgtmix.zip matched %q", got)
+	}
+	// The PMTiles style folder in mirrors.yaml has its route, and files.json
+	// stands for it: mirror_doctor expands a folder by that name.
+	m, err := mirror.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Folders["rudymap_pmtiles_style"]; got != "files.json" {
+		t.Errorf("rudymap_pmtiles_style stands for %q, want files.json", got)
+	}
+	// its two styles are served rewritten, the rest of it redirected
+	c := folderController(m, "/v1", "rudymap_pmtiles_style", "files.json")
+	if got := c.Styles; len(got) != 2 || !got["style.json"] || !got["paper.json"] {
+		t.Errorf("rudymap_pmtiles_style styles %v, want style.json and paper.json", got)
+	}
+	if c.File != "rudymap_pmtiles_style/files.json" || c.Folder != "rudymap_pmtiles_style" || c.Endpoint != "/v1" {
+		t.Errorf("folder controller %q %q %q", c.File, c.Folder, c.Endpoint)
+	}
+	match = mux.RouteMatch{}
+	r.Match(httptest.NewRequest("GET", "/v1/rudymap_pmtiles_style/glyphs/Noto%20Sans%20Regular/0-255.pbf", nil), &match)
+	if match.Route == nil {
+		t.Fatal("/v1/rudymap_pmtiles_style/... matched no route")
+	}
+	if got, _ := match.Route.GetPathTemplate(); got != "/v1/rudymap_pmtiles_style/{path:.+}" {
+		t.Errorf("/v1/rudymap_pmtiles_style/... matched %q", got)
 	}
 }
 

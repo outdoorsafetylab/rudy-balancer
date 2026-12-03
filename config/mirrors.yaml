@@ -60,6 +60,17 @@ files:
   - Taiwan_moi_zh_odc3D.gmap.zip
   - Taiwan_moi_zh_camp.gmap.zip
   - Taiwan_moi_zh_camp3D.gmap.zip
+folders:
+  # The unpacked PMTiles style, which web pages read through the balancer.
+  # files.json lists every file in it with its size and MD5; a mirror copies
+  # it last, so it stands for the whole folder (taiwan-topo tools/folder-files.py).
+  rudymap_pmtiles_style: files.json
+styles:
+  # Served by the balancer itself, not redirected: their glyphs, sprite and
+  # pmtiles:// paths are relative, which a web page cannot use, so they are
+  # rewritten to absolute URLs under the entry the page came in by.
+  - rudymap_pmtiles_style/style.json
+  - rudymap_pmtiles_style/paper.json
 sites:
 # Where the mirrors sync from: Rudy's build writes each release to this R2
 # copy. Upstream: checked every run and shown on the status page, so a release

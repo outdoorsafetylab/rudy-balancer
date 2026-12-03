@@ -27,14 +27,26 @@ the balancer does); the balancer also leaves out a mirror over its monthly
 quota, which /v1/files does not show. Within one connection, 5 seconds bounds
 each socket operation rather than the whole request.
 
+A listed name ending in /files.json stands for a folder published as a
+whole (the unpacked PMTiles style): the balancer checks that one file. The
+files in the folder and their MD5s are read from the mirror's own md5sum.txt,
+the release's list of every file, and each of them is downloaded and its MD5
+compared (the folder is about 17 MB).
+
+With --release, every other file md5sum.txt names is checked for HEAD 200 as
+well. Their MD5s are not compared, as that means downloading the whole
+release: run md5sum -c md5sum.txt where the files are.
+
 The exit status is 0 when nothing failed. Warnings (no strong ETag, no CORS)
 do not fail the run: a mirror without CORS still serves apps.
 """
 import argparse
 import concurrent.futures
 import email.utils
+import hashlib
 import http.client
 import json
+import re
 import sys
 import time
 import urllib.parse
@@ -89,6 +101,67 @@ def allows_range(values):
     return False
 
 
+FOLDER_LIST = "files.json"  # the file the balancer checks for a folder
+RELEASE_LIST = "md5sum.txt"  # the release's list of every file with its MD5
+
+
+def folder_of(name):
+    """The folder a listed name stands for, or None for a plain file."""
+    if name.endswith("/" + FOLDER_LIST):
+        return name[:-len(FOLDER_LIST) - 1]
+    return None
+
+
+# "<md5>  <path>", or " *" for binary mode; GNU md5sum starts the line with a
+# backslash when it had to escape a backslash or newline in the path
+MD5_LINE = re.compile(r"^(\\?)([0-9a-fA-F]{32}) [ *](.+)$")
+
+
+def release_files(body):
+    """[(path, md5)] from an md5sum list; ValueError when it is not one."""
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise ValueError("md5sum.txt 不是 UTF-8：%s" % e)
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        m = MD5_LINE.match(line)
+        if not m:
+            raise ValueError("md5sum.txt 第 %d 行讀不懂" % n)
+        path = m.group(3)
+        if m.group(1):
+            path = re.sub(r"\\(.)", lambda e: "\n" if e.group(1) == "n" else e.group(1), path)
+        if path.startswith("/") or ".." in path.split("/"):
+            raise ValueError("md5sum.txt 有不合法的路徑：%r" % path)
+        out.append((path, m.group(2).lower()))
+    if not out:
+        raise ValueError("md5sum.txt 是空的")
+    return out
+
+
+def evaluate_member(md5, got):
+    """Problems for one file inside a folder: got is (status, MD5 of the body) or None."""
+    if got is None:
+        return [("FAIL", "連不上")]
+    status, digest = got
+    if status != 200:
+        return [("FAIL", "GET 回 %d" % status)]
+    if digest != md5:
+        return [("FAIL", "MD5 是 %s，md5sum.txt 寫 %s (還在同步？)" % (digest, md5))]
+    return []
+
+
+def evaluate_present(head):
+    """Problems for a file --release checks: only that it is there."""
+    if head is None:
+        return [("FAIL", "連不上")]
+    if head[0] != 200:
+        return [("FAIL", "HEAD 回 %d" % head[0])]
+    return []
+
+
 def evaluate(ref, head, range_status, cors_head, preflight):
     """Problems for one file: a list of (level, message), level FAIL or WARN.
 
@@ -131,10 +204,11 @@ def evaluate(ref, head, range_status, cors_head, preflight):
 
 # ---------------------------------------------------------------- network
 
-def request(method, url, headers=None, timeout=5, hops=5):
+def request(method, url, headers=None, timeout=5, hops=5, body=False):
     """(status, lower-cased headers, Access-Control-Allow-Headers values), following
     redirects with the same method, all within timeout seconds as the health
-    check's client does. Reads no body beyond what a HEAD returns."""
+    check's client does. Reads no body beyond what a HEAD returns, unless body
+    is set: then the body of a 200 is returned as a fourth value."""
     deadline = time.monotonic() + timeout
     for _ in range(hops + 1):
         left = deadline - time.monotonic()
@@ -155,13 +229,16 @@ def request(method, url, headers=None, timeout=5, hops=5):
             lower = {k.lower(): v for k, v in res.getheaders()}
             allow = res.headers.get_all("Access-Control-Allow-Headers") or []
             location = res.getheader("Location")
+            data = None
             if method == "GET":
-                res.read(1)
+                data = res.read() if body and status == 200 else res.read(1)
         finally:
             conn.close()
         if status in (301, 302, 303, 307, 308) and location:
             url = urllib.parse.urljoin(url, location)
             continue
+        if body:
+            return status, lower, allow, data
         return status, lower, allow
     raise RuntimeError("too many redirects")
 
@@ -171,17 +248,7 @@ RETRY_DELAY = 3  # seconds, as healthcheck.retryDelay
 
 def check(base, name, ref, timeout):
     url = base.rstrip("/") + "/" + urllib.parse.quote(name)
-    head = None
-    for attempt in range(2):  # a failed file is tried once more, as the health check does
-        if attempt:
-            time.sleep(RETRY_DELAY)
-        try:
-            status, headers, _ = request("HEAD", url, timeout=timeout)
-            head = (status, headers)
-        except Exception:
-            head = None
-        if head and head[0] == 200:
-            break
+    head = head_once(url, timeout)  # a failed file is tried once more, as the health check does
     if head is None:
         return name, evaluate(ref, None, None, None, None)
     status = head[0]
@@ -204,6 +271,63 @@ def check(base, name, ref, timeout):
     except Exception:
         preflight = None
     return name, evaluate(ref, head, range_status, cors_head, preflight)
+
+
+def head_once(url, timeout):
+    """(status, headers) of a HEAD, tried once more on failure; None if unreachable."""
+    head = None
+    for attempt in range(2):
+        if attempt:
+            time.sleep(RETRY_DELAY)
+        try:
+            status, headers, _ = request("HEAD", url, timeout=timeout)
+            head = (status, headers)
+        except Exception:
+            head = None
+        if head and head[0] == 200:
+            break
+    return head
+
+
+def release_list(base, timeout):
+    """([(path, md5)], None) from the mirror's md5sum.txt, or (None, problem)."""
+    url = base.rstrip("/") + "/" + RELEASE_LIST
+    try:
+        status, _, _, data = request("GET", url, timeout=timeout * 4, body=True)
+    except Exception as e:
+        return None, "讀不到 md5sum.txt：%s" % (e or type(e).__name__)
+    if status != 200:
+        return None, "讀 md5sum.txt 回 %d" % status
+    try:
+        return release_files(data), None
+    except ValueError as e:
+        return None, str(e)
+
+
+def fetch_md5(url, timeout):
+    """(status, MD5 of the body) of a GET, tried once more on failure; None if unreachable."""
+    got = None
+    for attempt in range(2):
+        if attempt:
+            time.sleep(RETRY_DELAY)
+        try:
+            status, _, _, data = request("GET", url, timeout=timeout * 4, body=True)
+            got = (status, hashlib.md5(data).hexdigest() if status == 200 else None)
+        except Exception:
+            got = None
+        if got and got[0] == 200:
+            break
+    return got
+
+
+def check_member(base, name, md5, timeout):
+    url = base.rstrip("/") + "/" + urllib.parse.quote(name)
+    return name, evaluate_member(md5, fetch_md5(url, timeout))
+
+
+def check_present(base, name, timeout):
+    url = base.rstrip("/") + "/" + urllib.parse.quote(name)
+    return name, evaluate_present(head_once(url, timeout))
 
 
 def files(timeout):
@@ -272,6 +396,8 @@ def main(argv=None):
     ap.add_argument("base", help="鏡像站網址，含路徑前綴，例如 https://example.org/rudy")
     ap.add_argument("--timeout", type=float, default=5, help="每個請求的逾時秒數，含轉址 (預設 5，與健康檢查相同)")
     ap.add_argument("--jobs", type=int, default=4, help="同時檢查幾個檔 (預設 4)")
+    ap.add_argument("--release", action="store_true",
+                    help="另外檢查 md5sum.txt 列出的其他每個檔在不在 (不比對 MD5)")
     ap.add_argument("--verbose", "-v", action="store_true", help="逐檔列出每個問題 (預設把相同的警告合併成一行)")
     args = ap.parse_args(argv)
 
@@ -279,6 +405,35 @@ def main(argv=None):
     names = sorted(listing)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(lambda n: check(args.base, n, reference(listing[n]), args.timeout), names))
+        failed = {n for n, problems in results if any(lv == "FAIL" for lv, _ in problems)}
+        # a folder whose files.json failed is reported already: its files are not read
+        folders = [(n, folder_of(n)) for n in names if folder_of(n) and n not in failed]
+        if folders or args.release:
+            entries, problem = release_list(args.base, args.timeout)
+            if problem:
+                results.append((RELEASE_LIST, [("FAIL", problem)]))
+                entries = []
+            members = []  # (name, md5): each file once, and not the balancer's own files again
+            listed_md5 = []  # (files.json, md5): checked too, reported on its own row
+            seen = set(listing)
+            md5_of = dict(entries)
+            for listed, folder in folders:
+                inside = [(p, m) for p, m in entries if p.startswith(folder + "/")]
+                if entries and not inside:
+                    msg = ("WARN", "md5sum.txt 沒列出 %s/ 裡的檔，資料夾沒有檢查 (清單還是舊格式？)" % folder)
+                    results = [(n, p + [msg] if n == listed else p) for n, p in results]
+                if listed in md5_of:
+                    listed_md5.append((listed, md5_of[listed]))
+                members += [(p, m) for p, m in inside if p not in seen]
+                seen.update(p for p, _ in inside)
+            # a folder whose files.json failed is missing as a whole: one failure, not one per file
+            gone = [folder_of(n) + "/" for n in failed if folder_of(n)]
+            others = [p for p, _ in entries if p not in seen and not p.startswith(tuple(gone))] \
+                if args.release else []
+            for listed, problems in pool.map(lambda e: check_member(args.base, e[0], e[1], args.timeout), listed_md5):
+                results = [(n, p + problems if n == listed else p) for n, p in results]
+            results.extend(pool.map(lambda e: check_member(args.base, e[0], e[1], args.timeout), members))
+            results.extend(pool.map(lambda n: check_present(args.base, n, args.timeout), others))
 
     for line in report(results, args.verbose):
         print(line)

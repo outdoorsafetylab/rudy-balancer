@@ -97,6 +97,25 @@ sites:
 	if !found {
 		t.Error("no source for the folder's probe: the health check would not check it")
 	}
+	if got := m.FolderStyles("style"); len(got) != 0 {
+		t.Errorf("styles %v with none listed", got)
+	}
+	write("files:\n  weekly:\n  - a.map.zip\nfolders:\n  style: version.txt\nstyles:\n- style/style.json\n- style/sub/paper.json\nsites:\n- name: up\n  host: up.example.org\n  weight: 1\n")
+	if m, err = Get(); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.FolderStyles("style"); len(got) != 2 || !got["style.json"] || !got["sub/paper.json"] {
+		t.Errorf("styles %v, want style.json and sub/paper.json", got)
+	}
+	if got := m.FolderStyles("other"); len(got) != 0 {
+		t.Errorf("another folder's styles %v", got)
+	}
+	for _, bad := range []string{"other/style.json", "style/style.txt", "style/", "style.json"} {
+		write("files:\n  weekly:\n  - a.map.zip\nfolders:\n  style: version.txt\nstyles:\n- " + bad + "\nsites:\n- name: up\n  host: up.example.org\n  weight: 1\n")
+		if _, err := Get(); err == nil {
+			t.Errorf("style %q: no error", bad)
+		}
+	}
 	for _, bad := range []string{"folders:\n  a/b: version.txt\n", "folders:\n  style: \"\"\n", "folders:\n  drops: version.txt\n"} {
 		write("files:\n  weekly:\n  - a.map.zip\n  - drops/b.map.zip\n" + bad + "sites:\n- name: up\n  host: up.example.org\n  weight: 1\n")
 		if _, err := Get(); err == nil {

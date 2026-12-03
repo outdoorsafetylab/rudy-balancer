@@ -239,7 +239,10 @@
       <li>確定後我們把站台加進分流器的設定 (<a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>)，通過下面的檢查後開始分到下載。</li>
     </ol>
     <h3 class="h6 mt-3">要放的檔</h3>
-    <p>路徑與分流器上的檔名相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 對應 <code>https://你的站/hgtmix.zip</code>。大多數檔在根目錄，每日版在 <code>drops/</code>。分流器分流的檔列在 mirrors.yaml 的 <code>files</code>；其他地區的檔名見 taiwan-topo 的 <code>tools/mirror-configs/</code>。站台可以有路徑前綴，例如 <code>https://你的站/rudy/hgtmix.zip</code>。</p>
+    <p>路徑與分流器上的檔名相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 對應 <code>https://你的站/hgtmix.zip</code>。大多數檔在根目錄，每日版在 <code>drops/</code>。站台可以有路徑前綴，例如 <code>https://你的站/rudy/hgtmix.zip</code>。</p>
+    <p>每次發版附一份檔案清單，列出這一版每個檔的路徑與 MD5：台灣是根目錄的 <code>md5sum.txt</code>，每日版是 <code>drops/md5sum.txt</code>，其他地區是 <code>地區_md5sum.txt</code> (例如 <code>fujisan_md5sum.txt</code>)。上游不提供目錄清單，請照這份清單同步，放好後在檔案所在的目錄跑 <code>md5sum -c md5sum.txt</code> 驗證；清單本身也請同步到你的站。發版時清單最後才上傳，看到新清單時，上面的檔都已經到齊。各地區共用同一個檔名的主題 zip (<code>*_style.zip</code>) 目前會被後建置的地區覆蓋，可能跟先建置那一區的清單對不上 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/165">taiwan-topo#165</a>)。從 <code>data.rudymap.tw</code> 經 HTTPS 抓的 <code>.html</code> 會被它的 CDN 改寫 (連結改成 <code>https</code>)，<code>md5sum -c</code> 對不上這幾個檔是已知的，不用重抓。</p>
+    <p>分流器分流的檔列在 mirrors.yaml 的 <code>files</code> 與 <code>folders</code>，大多也在清單上；少數不再每週重建的舊檔 (例如 <code>extra/</code> 的地圖、<code>hgtmix.zip</code>、<code>hgt90.zip</code>、<code>drops/hgtmix.zip</code>、舊檔名的樣式 zip) 不在清單上，請照 mirrors.yaml 從你的同步來源另外放好。下面的 <code>mirror_doctor.py</code> 會逐一檢查分流器要的每個檔。</p>
+    <p>資料夾 <code>rudymap_pmtiles_style/</code> 是向量版 PMTiles 的樣式、圖示與字形，網頁經分流器讀取 (約 220 個檔、17 MB，每週隨發版更新)，裡面每個檔都列在 <code>md5sum.txt</code>。分流器只檢查它的 <code>rudymap_pmtiles_style/files.json</code>，以這個檔判斷你的站有沒有這個資料夾、是不是最新版，所以同步時這個檔請最後才放。清單上沒有的舊檔不必刪：上面那幾個舊檔不在清單上；某一週的清單如果沒有 <code>rudymap_pmtiles_style/</code> (那一週沒發資料夾)，也請保留上一版。</p>
     <h3 class="h6 mt-3">伺服器要求</h3>
     <ul>
       <li>HTTPS，支援 <code>HEAD</code> 與 <code>Range</code> (回 206)，並回強 <code>ETag</code>。</li>
@@ -256,6 +259,18 @@ if ($request_method = OPTIONS) {
     return 204;
 }</code></pre>
     <p>某個 <code>location</code> 裡有自己的 <code>add_header</code> 時，不會繼承 <code>server</code> 層的這幾行，要在那個 <code>location</code> 裡再寫一次。</p>
+    <p>建議 (非必要)：<code>rudymap_pmtiles_style/</code> 裡的字形 (<code>.pbf</code>) 與 <code>.json</code> 開 gzip，傳輸量約少三到四成。只壓這個資料夾，<code>.zip</code>、<code>.pmtiles</code> 不要壓，否則大小與 <code>ETag</code> 會對不上。nginx 預設把 <code>.pbf</code> 當成 <code>application/octet-stream</code>，要另外指定類型：</p>
+    <pre><code>location /rudymap_pmtiles_style/ {
+    types {
+        application/json json;
+        application/x-protobuf pbf;
+        image/png png;
+        text/plain txt;
+    }
+    gzip on;
+    gzip_types application/json application/x-protobuf;
+    # 上面的 add_header 幾行也要在這裡再寫一次
+}</code></pre>
     <h3 class="h6 mt-3">分流器怎麼對鏡像站做健康檢查</h3>
     <ul>
       <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 的檔，3 秒後再試一次，兩次都失敗才算這個檔測不到，這個檔先不分到你的站。同一站重試又失敗累積 3 次後，就當這一站停了，這一輪其餘的檔不再重試。</li>
@@ -263,7 +278,7 @@ if ($request_method = OPTIONS) {
       <li>各站目前的狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>；全部的檔都測得到是正常，部分測不到是部分故障。</li>
     </ul>
     <h3 class="h6 mt-3">自我檢查</h3>
-    <p>用 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/tools/mirror_doctor.py">mirror_doctor.py</a> 照健康檢查的方式檢查你的站：它從分流器取得要分流的檔案清單，逐一檢查有沒有這個檔、大小與修改時間是否跟上其他站、ETag、Range 與網頁讀取，最後列出失敗的檔，相同的警告合併成一行 (加 <code>--verbose</code> 看每個檔)。只需要 <code>python3</code>，不用另外安裝套件。</p>
+    <p>用 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/tools/mirror_doctor.py">mirror_doctor.py</a> 照健康檢查的方式檢查你的站：它從分流器取得要分流的檔案清單，逐一檢查有沒有這個檔、大小與修改時間是否跟上其他站、ETag、Range 與網頁讀取；資料夾則照你站上的 <code>md5sum.txt</code>，下載裡面每個檔比對 MD5。加 <code>--release</code> 會另外檢查 <code>md5sum.txt</code> 列出的其他每個檔在不在 (不比對 MD5，請在你的站上跑 <code>md5sum -c</code>)。最後列出失敗的檔，相同的警告合併成一行 (加 <code>--verbose</code> 看每個檔)。只需要 <code>python3</code>，不用另外安裝套件。</p>
     <pre><code>curl -s https://raw.githubusercontent.com/outdoorsafetylab/rudy-balancer/master/tools/mirror_doctor.py \
   | python3 - https://你的站</code></pre>
     <p>站台有路徑前綴就一起寫上，例如 <code>https://你的站/rudy</code>。全部通過時結束碼是 0，可以放進自己的排程。手動檢查單一個檔：</p>
