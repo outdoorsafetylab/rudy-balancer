@@ -92,17 +92,19 @@ func checkSite(client *http.Client, site *model.Site, delay time.Duration) {
 		}
 		log.Debugf("Checking source: %s", s.URL)
 		err := s.Check(client)
+		answered := !unanswered(err) // by any try of this file
 		if err != nil && failed < maxFailedRetries {
 			log.Debugf("%s => %v, retrying", s.URL, err)
 			time.Sleep(delay)
 			if err = s.Check(client); err != nil {
 				failed++
 			}
+			answered = answered || !unanswered(err)
 		}
-		if unanswered(err) {
-			silent++
-		} else {
+		if answered {
 			silent = 0
+		} else {
+			silent++
 		}
 		s.CORS = s.Status == model.GOOD && s.CheckCORS(client)
 		log.Debugf("%s => %s @ %v, cors=%v", s.URL, s.Status.String(), s.Latency, s.CORS)

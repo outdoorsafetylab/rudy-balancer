@@ -201,3 +201,57 @@ func TestCheckSitesChecksTheSitesSideBySide(t *testing.T) {
 		}
 	}
 }
+
+// scripted answers each path with the steps in order, then with the last one:
+// a status code, or 0 to wait past the client's timeout. A CORS check gets 200.
+type scripted struct {
+	mu     sync.Mutex
+	steps  map[string][]int
+	counts map[string]int
+}
+
+func (s *scripted) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Origin") != "" {
+		return
+	}
+	s.mu.Lock()
+	n := s.counts[r.URL.Path]
+	s.counts[r.URL.Path] = n + 1
+	steps := s.steps[r.URL.Path]
+	if n >= len(steps) {
+		n = len(steps) - 1
+	}
+	step := steps[n]
+	s.mu.Unlock()
+	if step == 0 {
+		time.Sleep(300 * time.Millisecond)
+		return
+	}
+	w.WriteHeader(step)
+}
+
+func TestCheckSiteCountsAFileAnsweredOnAnyTry(t *testing.T) {
+	if err := config.Init("docker"); err != nil {
+		t.Fatal(err)
+	}
+	if err := log.Init(); err != nil {
+		t.Fatal(err)
+	}
+	// Two files time out; the third answers 404 and then times out on its retry.
+	srv := &scripted{counts: map[string]int{}, steps: map[string][]int{
+		"/f1": {0}, "/f2": {0}, "/f3": {404, 0}, "/f4": {200},
+	}}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+	client := ts.Client()
+	client.Timeout = 50 * time.Millisecond
+
+	s := site(ts.URL, "f1", "f2", "f3", "f4")
+	checkSite(client, s, 0)
+
+	srv.mu.Lock()
+	defer srv.mu.Unlock()
+	if srv.counts["/f4"] != 1 || s.Sources[3].Status != model.GOOD {
+		t.Errorf("f4: %d requests, status %v; want asked once and GOOD (f3 answered once)", srv.counts["/f4"], s.Sources[3].Status)
+	}
+}
