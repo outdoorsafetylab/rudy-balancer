@@ -166,12 +166,12 @@ func TestUnknownEndpointPathsAre404(t *testing.T) {
 		t.Errorf("rudymap_pmtiles_style stands for %q, want files.json", got)
 	}
 	// its two styles are served rewritten, the rest of it redirected
-	c := folderController(m, "rudymap_pmtiles_style", "files.json")
+	c := folderController(m, "/v1", "rudymap_pmtiles_style", "files.json")
 	if got := c.Styles; len(got) != 2 || !got["style.json"] || !got["paper.json"] {
 		t.Errorf("rudymap_pmtiles_style styles %v, want style.json and paper.json", got)
 	}
-	if c.File != "rudymap_pmtiles_style/files.json" || c.Folder != "rudymap_pmtiles_style" {
-		t.Errorf("folder controller %q %q", c.File, c.Folder)
+	if c.File != "rudymap_pmtiles_style/files.json" || c.Folder != "rudymap_pmtiles_style" || c.Endpoint != "/v1" {
+		t.Errorf("folder controller %q %q %q", c.File, c.Folder, c.Endpoint)
 	}
 	match = mux.RouteMatch{}
 	r.Match(httptest.NewRequest("GET", "/v1/rudymap_pmtiles_style/glyphs/Noto%20Sans%20Regular/0-255.pbf", nil), &match)

@@ -33,6 +33,9 @@ type FileController struct {
 	// Styles are the paths in Folder served rewritten instead of redirected
 	// (see style.go).
 	Styles map[string]bool
+	// Endpoint is the path the balancer's routes are under (/v1), for the
+	// URLs a rewritten style names.
+	Endpoint string
 	// sources stands in for dao.FileDao.GetSources in tests.
 	sources func(ctx context.Context, file string, corsOnly bool) ([]*model.Source, error)
 }
@@ -79,7 +82,7 @@ func (c *FileController) Download(w http.ResponseWriter, r *http.Request) {
 			i := rand.Intn(len(sources))
 			sources = append(sources[i:len(sources):len(sources)], sources[:i]...)
 		}
-		serveStyle(w, r, sources, c.Folder, c.Folder+"/"+mux.Vars(r)["path"])
+		serveStyle(w, r, sources, c.Endpoint, c.Folder, c.Folder+"/"+mux.Vars(r)["path"])
 		return
 	}
 	corsOnly := r.Header.Get("Origin") != ""
@@ -112,7 +115,7 @@ func (c *FileController) Download(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, src.URL, http.StatusFound)
 	stop := time.Now()
-	if r.Method != "GET" {
+	if !recorded(r) {
 		return
 	}
 	go func() {
@@ -175,4 +178,15 @@ func (c *FileController) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, r, files)
+}
+
+// recorded is whether a redirect counts as a download. A HEAD does not, nor
+// does a web page reading part of a file (Origin and Range, as MapLibre reads
+// a PMTiles archive through the balancer's style): a map pans with many such
+// reads, and each would otherwise count as a download of the whole file.
+func recorded(r *http.Request) bool {
+	if r.Method != http.MethodGet {
+		return false
+	}
+	return r.Header.Get("Origin") == "" || r.Header.Get("Range") == ""
 }

@@ -41,7 +41,7 @@ func sourceURL(style map[string]interface{}, id string) string {
 }
 
 func TestRewriteStyle(t *testing.T) {
-	out, err := rewriteStyle([]byte(relativeStyle), "style", "https://e.example")
+	out, err := rewriteStyle([]byte(relativeStyle), "style", "https://e.example/v1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestRewriteStyle(t *testing.T) {
 		t.Errorf("layers changed:\n%s\n%s", in["layers"], got["layers"])
 	}
 	// a style already absolute is left as it is
-	again, err := rewriteStyle(out, "style", "https://other.example")
+	again, err := rewriteStyle(out, "style", "https://other.example/v1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestRewriteStyle(t *testing.T) {
 	}
 	// a sprite list
 	list := strings.Replace(relativeStyle, `"sprite":"sprite/sprite"`, `"sprite":[{"id":"default","url":"sprite/sprite"},{"id":"x","url":"https://x.example/s"}]`, 1)
-	out, err = rewriteStyle([]byte(list), "style", "https://e.example")
+	out, err = rewriteStyle([]byte(list), "style", "https://e.example/v1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestRewriteStyle(t *testing.T) {
 		t.Errorf("absolute sprite in list: %v", u)
 	}
 	for _, bad := range []string{`<html>`, `{"version":8}`, `{"sources":{},"sprite":7}`} {
-		if _, err := rewriteStyle([]byte(bad), "style", "https://e.example"); err == nil {
+		if _, err := rewriteStyle([]byte(bad), "style", "https://e.example/v1"); err == nil {
 			t.Errorf("%s: no error", bad)
 		}
 	}
@@ -103,28 +103,32 @@ func TestServeStyle(t *testing.T) {
 	if err := log.Init(); err != nil {
 		t.Fatal(err)
 	}
-	var hits int32
+	var hits, goneHits int32
 	mirror := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/rudy/style/style.json" {
+		switch r.URL.Path {
+		case "/rudy/style/style.json", "/other/style/style.json":
+			atomic.AddInt32(&hits, 1)
+			_, _ = io.WriteString(w, relativeStyle)
+		case "/gone/style/style.json":
+			atomic.AddInt32(&goneHits, 1)
 			http.NotFound(w, r)
-			return
+		default:
+			http.NotFound(w, r)
 		}
-		atomic.AddInt32(&hits, 1)
-		_, _ = io.WriteString(w, relativeStyle)
 	}))
 	defer mirror.Close()
 	host := strings.TrimPrefix(mirror.URL, "http://")
 	good := &model.Site{Name: "good", Host: host, Prefix: "/rudy", RedirectScheme: "http", Weight: 1}
-	gone := &model.Site{Name: "gone", Host: host, Prefix: "/gone", RedirectScheme: "http", Weight: 1}
-	modified := time.Unix(1796000000, 0)
+	other := &model.Site{Name: "other", Host: host, Prefix: "/other", RedirectScheme: "http", Weight: 1}
+	gone := &model.Site{Name: "gone", Host: host, Prefix: "/gone", RedirectScheme: "http", Weight: 4}
 	var sites []*model.Site
 	var corsAsked []bool
-	c := &FileController{File: "style/files.json", Folder: "style", Styles: map[string]bool{"style.json": true},
+	c := &FileController{File: "style/files.json", Folder: "style", Styles: map[string]bool{"style.json": true}, Endpoint: "/v1",
 		sources: func(_ context.Context, file string, corsOnly bool) ([]*model.Source, error) {
 			corsAsked = append(corsAsked, corsOnly)
 			var out []*model.Source
 			for _, s := range sites {
-				out = append(out, &model.Source{Site: s, SiteName: s.Name, File: file, URL: s.GetRedirectURL(file), LastModified: modified})
+				out = append(out, &model.Source{Site: s, SiteName: s.Name, File: file, URL: s.GetRedirectURL(file)})
 			}
 			return out, nil
 		}}
@@ -141,12 +145,16 @@ func TestServeStyle(t *testing.T) {
 		r.ServeHTTP(rec, req)
 		return rec
 	}
-	styleCache.Lock()
-	styleCache.m = map[string]*cachedStyle{}
-	styleCache.Unlock()
+	resetCache := func() {
+		styleCache.Lock()
+		styleCache.m = map[string]*cachedStyle{}
+		styleCache.Unlock()
+	}
+	resetCache()
 
-	// a mirror without the style is skipped for the next one
-	sites = []*model.Site{gone, good}
+	// a mirror without the style is skipped for the next one, and tried once
+	// however many times its weight lists it
+	sites = []*model.Site{gone, gone, gone, gone, good}
 	rec := serve("GET", "/v1/style/style.json", "rudy.oslab.tw", map[string]string{"X-Forwarded-Proto": "https"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET style: %d %s", rec.Code, rec.Body)
@@ -161,6 +169,9 @@ func TestServeStyle(t *testing.T) {
 	}
 	if len(corsAsked) != 1 || corsAsked[0] {
 		t.Errorf("sources asked with corsOnly %v, want false: the balancer fetches it", corsAsked)
+	}
+	if n := atomic.LoadInt32(&goneHits); n > 1 {
+		t.Errorf("the failing mirror asked %d times, want at most once", n)
 	}
 
 	// the other entry gets its own URLs from the cached copy
@@ -180,13 +191,30 @@ func TestServeStyle(t *testing.T) {
 		t.Errorf("mirror asked %d times, want once (cached)", n)
 	}
 
-	// a new copy on the mirror is fetched again
-	modified = modified.Add(time.Hour)
+	// two healthy mirrors taking turns share the cached copy
+	sites = []*model.Site{good, other}
+	for i := 0; i < 6; i++ {
+		if rec = serve("GET", "/v1/style/style.json", "rudymap.tw", nil); rec.Code != http.StatusOK {
+			t.Fatalf("GET %d: %d", i, rec.Code)
+		}
+	}
+	if n := atomic.LoadInt32(&hits); n != 1 {
+		t.Errorf("mirrors asked %d times, want once (cached by path)", n)
+	}
+	// gzip turned off
+	if rec = serve("GET", "/v1/style/style.json", "rudymap.tw", map[string]string{"Accept-Encoding": "gzip;q=0, br"}); rec.Header().Get("Content-Encoding") != "" {
+		t.Errorf("gzip;q=0 answered with %q", rec.Header().Get("Content-Encoding"))
+	}
+
+	// after styleTTL it is fetched again (a new release)
+	styleCache.Lock()
+	styleCache.m["style/style.json"].fetched = time.Now().Add(-styleTTL - time.Second)
+	styleCache.Unlock()
 	if rec = serve("HEAD", "/v1/style/style.json", "rudymap.tw", nil); rec.Code != http.StatusOK || rec.Body.Len() != 0 || rec.Header().Get("Content-Length") == "" {
 		t.Errorf("HEAD: %d, %d bytes, length %q", rec.Code, rec.Body.Len(), rec.Header().Get("Content-Length"))
 	}
 	if n := atomic.LoadInt32(&hits); n != 2 {
-		t.Errorf("mirror asked %d times after its copy changed, want 2", n)
+		t.Errorf("mirrors asked %d times after styleTTL, want 2", n)
 	}
 
 	// everything else in the folder is still redirected
@@ -200,10 +228,15 @@ func TestServeStyle(t *testing.T) {
 		t.Errorf("bad host: %d, want 400", rec.Code)
 	}
 
+	// the URLs follow the endpoint the routes are under
+	c.Endpoint = "/api"
+	if rec = serve("GET", "/v1/style/style.json", "rudymap.tw", map[string]string{"X-Forwarded-Proto": "https"}); decodeStyle(t, rec.Body.Bytes())["sprite"] != "https://rudymap.tw/api/style/sprite/sprite" {
+		t.Errorf("endpoint /api: %s", rec.Body)
+	}
+	c.Endpoint = "/v1"
+
 	// no mirror serves it, or none has the folder
-	styleCache.Lock()
-	styleCache.m = map[string]*cachedStyle{}
-	styleCache.Unlock()
+	resetCache()
 	sites = []*model.Site{gone}
 	if rec = serve("GET", "/v1/style/style.json", "rudymap.tw", nil); rec.Code != http.StatusBadGateway {
 		t.Errorf("no mirror serves it: %d, want 502", rec.Code)
@@ -211,5 +244,42 @@ func TestServeStyle(t *testing.T) {
 	sites = nil
 	if rec = serve("GET", "/v1/style/style.json", "rudymap.tw", nil); rec.Code != http.StatusBadGateway {
 		t.Errorf("no mirror has the folder: %d, want 502", rec.Code)
+	}
+}
+
+func TestAcceptsGzip(t *testing.T) {
+	for header, want := range map[string]bool{
+		"gzip": true, "gzip, deflate, br": true, "br, GZIP;q=0.5": true, "*": true,
+		"": false, "br": false, "gzip;q=0": false, "gzip;q=0.0, br": false, "*;q=0": false, "gzip;q=0, *": false,
+	} {
+		if got := acceptsGzip(header); got != want {
+			t.Errorf("acceptsGzip(%q) = %v, want %v", header, got, want)
+		}
+	}
+}
+
+// A web page reading parts of an archive through the style is not a download;
+// an app's download, a resumed one and a page's whole-file download are.
+func TestRecorded(t *testing.T) {
+	for _, c := range []struct {
+		method, origin, rng string
+		want                bool
+	}{
+		{"GET", "", "", true},
+		{"GET", "", "bytes=100-", true},
+		{"GET", "https://page.example", "", true},
+		{"GET", "https://page.example", "bytes=0-16383", false},
+		{"HEAD", "", "", false},
+	} {
+		r := httptest.NewRequest(c.method, "/v1/a.pmtiles", nil)
+		if c.origin != "" {
+			r.Header.Set("Origin", c.origin)
+		}
+		if c.rng != "" {
+			r.Header.Set("Range", c.rng)
+		}
+		if got := recorded(r); got != c.want {
+			t.Errorf("%s origin=%q range=%q: recorded %v, want %v", c.method, c.origin, c.rng, got, c.want)
+		}
 	}
 }

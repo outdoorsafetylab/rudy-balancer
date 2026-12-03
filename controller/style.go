@@ -29,8 +29,8 @@ import (
 // from either entry reads everything through that entry, and every file the
 // style names is still redirected to a mirror.
 
-// styleBase stands for "<scheme>://<entry host>" in a cached style until a
-// request fills it in.
+// styleBase stands for "<scheme>://<entry host><endpoint>" (endpoint being
+// /v1) in a cached style until a request fills it in.
 const styleBase = "__RUDY_BALANCER_BASE__"
 
 const (
@@ -41,9 +41,10 @@ const (
 
 var absoluteURL = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*:`)
 
-// rewriteStyle points a style's relative glyphs and sprite at base/v1/<folder>/
-// and its relative pmtiles:// sources at base/v1/. Anything else is kept as it
-// is; layers are copied byte for byte.
+// rewriteStyle points a style's relative glyphs and sprite at base/<folder>/
+// and its relative pmtiles:// sources at base/, base being the balancer's
+// endpoint (https://rudymap.tw/v1). Anything else is kept as it is; layers are
+// copied byte for byte.
 func rewriteStyle(body []byte, folder, base string) ([]byte, error) {
 	var style map[string]json.RawMessage
 	if err := json.Unmarshal(body, &style); err != nil {
@@ -56,7 +57,7 @@ func rewriteStyle(body []byte, folder, base string) ([]byte, error) {
 		if absoluteURL.MatchString(p) {
 			return p
 		}
-		return base + "/v1/" + folder + "/" + strings.TrimPrefix(p, "/")
+		return base + "/" + folder + "/" + strings.TrimPrefix(p, "/")
 	}
 	set := func(key string, v interface{}) error {
 		b, err := marshal(v)
@@ -111,7 +112,7 @@ func rewriteStyle(body []byte, folder, base string) ([]byte, error) {
 		if absoluteURL.MatchString(name) {
 			continue
 		}
-		b, err := marshal("pmtiles://" + base + "/v1/" + strings.TrimPrefix(name, "/"))
+		b, err := marshal("pmtiles://" + base + "/" + strings.TrimPrefix(name, "/"))
 		if err != nil {
 			return nil, err
 		}
@@ -134,8 +135,10 @@ func marshal(v interface{}) ([]byte, error) {
 	return bytes.TrimRight(b.Bytes(), "\n"), nil
 }
 
+// A style is cached by its path for styleTTL, whichever mirror it came from:
+// the mirrors offered are the ones holding the newest folder, so they serve
+// the same style, and a new release reaches pages within styleTTL.
 type cachedStyle struct {
-	key     string // the mirror's URL and its copy's modification time
 	body    []byte // rewritten, with styleBase for the entry
 	fetched time.Time
 }
@@ -167,19 +170,24 @@ func requestBase(r *http.Request) (string, error) {
 	return scheme + "://" + r.Host, nil
 }
 
-// fetchStyle returns the rewritten style at path from the first of sources
-// that serves it, from the cache while that mirror's copy is unchanged.
+// fetchStyle returns the rewritten style at path: from the cache, or from
+// the first of sources that serves it. sources may hold a mirror more than
+// once (once per unit of weight); each is tried once.
 func fetchStyle(ctx context.Context, sources []*model.Source, folder, path string) ([]byte, error) {
+	styleCache.Lock()
+	c := styleCache.m[path]
+	styleCache.Unlock()
+	if c != nil && time.Since(c.fetched) < styleTTL {
+		return c.body, nil
+	}
 	var errs []string
+	tried := map[string]bool{}
 	for _, src := range sources {
 		url := src.Site.GetRedirectURL(path)
-		key := url + "@" + strconv.FormatInt(src.LastModified.Unix(), 10)
-		styleCache.Lock()
-		c := styleCache.m[path]
-		styleCache.Unlock()
-		if c != nil && c.key == key && time.Since(c.fetched) < styleTTL {
-			return c.body, nil
+		if tried[url] {
+			continue
 		}
+		tried[url] = true
 		body, err := getStyle(ctx, url)
 		if err == nil {
 			body, err = rewriteStyle(body, folder, styleBase)
@@ -189,7 +197,7 @@ func fetchStyle(ctx context.Context, sources []*model.Source, folder, path strin
 			continue
 		}
 		styleCache.Lock()
-		styleCache.m[path] = &cachedStyle{key: key, body: body, fetched: time.Now()}
+		styleCache.m[path] = &cachedStyle{body: body, fetched: time.Now()}
 		styleCache.Unlock()
 		return body, nil
 	}
@@ -220,9 +228,9 @@ func getStyle(ctx context.Context, url string) ([]byte, error) {
 }
 
 // serveStyle answers a request for a folder's style with the style rewritten
-// for the entry it came in by. sources are the folder's mirrors, in the order
-// to try them.
-func serveStyle(w http.ResponseWriter, r *http.Request, sources []*model.Source, folder, path string) {
+// for the entry it came in by, under endpoint (/v1). sources are the folder's
+// mirrors, in the order to try them.
+func serveStyle(w http.ResponseWriter, r *http.Request, sources []*model.Source, endpoint, folder, path string) {
 	base, err := requestBase(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -234,13 +242,13 @@ func serveStyle(w http.ResponseWriter, r *http.Request, sources []*model.Source,
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
-	body = bytes.ReplaceAll(body, []byte(styleBase), []byte(base))
+	body = bytes.ReplaceAll(body, []byte(styleBase), []byte(base+endpoint))
 	h := w.Header()
 	h.Set("Content-Type", "application/json")
 	// it changes with each weekly release; a page soon sees the new one
 	h.Set("Cache-Control", "public, max-age=300")
 	h.Add("Vary", "Accept-Encoding")
-	if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+	if acceptsGzip(r.Header.Get("Accept-Encoding")) {
 		var gz bytes.Buffer
 		zw, _ := gzip.NewWriterLevel(&gz, gzip.BestSpeed)
 		_, _ = zw.Write(body)
@@ -253,4 +261,31 @@ func serveStyle(w http.ResponseWriter, r *http.Request, sources []*model.Source,
 	if r.Method != http.MethodHead {
 		_, _ = w.Write(body)
 	}
+}
+
+// acceptsGzip is whether an Accept-Encoding value allows gzip: listed (or *)
+// without q=0.
+func acceptsGzip(header string) bool {
+	for _, part := range strings.Split(header, ",") {
+		fields := strings.Split(part, ";")
+		coding := strings.ToLower(strings.TrimSpace(fields[0]))
+		if coding != "gzip" && coding != "*" {
+			continue
+		}
+		q := 1.0
+		for _, f := range fields[1:] {
+			if k, v, ok := strings.Cut(strings.TrimSpace(f), "="); ok && strings.ToLower(k) == "q" {
+				if n, err := strconv.ParseFloat(v, 64); err == nil {
+					q = n
+				}
+			}
+		}
+		if coding == "gzip" {
+			return q > 0
+		}
+		if q > 0 {
+			return true
+		}
+	}
+	return false
 }
