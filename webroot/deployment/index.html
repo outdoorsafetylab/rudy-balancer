@@ -240,8 +240,9 @@
     </ol>
     <h3 class="h6 mt-3">要放的檔</h3>
     <p>路徑與分流器上的檔名相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 對應 <code>https://你的站/hgtmix.zip</code>。大多數檔在根目錄，每日版在 <code>drops/</code>。站台可以有路徑前綴，例如 <code>https://你的站/rudy/hgtmix.zip</code>。</p>
-    <p>每次發版附一份檔案清單，列出這一版每個檔的路徑與 MD5：台灣是根目錄的 <code>md5sum.txt</code>，每日版是 <code>drops/md5sum.txt</code>，其他地區是 <code>地區_md5sum.txt</code> (例如 <code>fujisan_md5sum.txt</code>)。上游不提供目錄清單，請照這份清單同步，放好後在檔案所在的目錄跑 <code>md5sum -c md5sum.txt</code> 驗證；清單本身也請同步到你的站。發版時清單最後才上傳，看到新清單時，上面的檔都已經到齊。各地區共用同一個檔名的主題 zip (<code>*_style.zip</code>) 目前會被後建置的地區覆蓋，可能跟先建置那一區的清單對不上 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/165">taiwan-topo#165</a>)。分流器分流的檔是清單的一部分，列在 mirrors.yaml 的 <code>files</code> 與 <code>folders</code>。</p>
-    <p>資料夾 <code>rudymap_pmtiles_style/</code> 是向量版 PMTiles 的樣式、圖示與字形，網頁經分流器讀取 (約 220 個檔、17 MB，每週隨發版更新)，裡面每個檔都列在 <code>md5sum.txt</code>。分流器只檢查它的 <code>rudymap_pmtiles_style/files.json</code>，以這個檔判斷你的站有沒有這個資料夾、是不是最新版，所以同步時這個檔請最後才放；清單上沒有的舊檔可以刪掉。</p>
+    <p>每次發版附一份檔案清單，列出這一版每個檔的路徑與 MD5：台灣是根目錄的 <code>md5sum.txt</code>，每日版是 <code>drops/md5sum.txt</code>，其他地區是 <code>地區_md5sum.txt</code> (例如 <code>fujisan_md5sum.txt</code>)。上游不提供目錄清單，請照這份清單同步，放好後在檔案所在的目錄跑 <code>md5sum -c md5sum.txt</code> 驗證；清單本身也請同步到你的站。發版時清單最後才上傳，看到新清單時，上面的檔都已經到齊。各地區共用同一個檔名的主題 zip (<code>*_style.zip</code>) 目前會被後建置的地區覆蓋，可能跟先建置那一區的清單對不上 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/165">taiwan-topo#165</a>)。從 <code>data.rudymap.tw</code> 經 HTTPS 抓的 <code>.html</code> 會被它的 CDN 改寫 (連結改成 <code>https</code>)，<code>md5sum -c</code> 對不上這幾個檔是已知的，不用重抓。</p>
+    <p>分流器分流的檔列在 mirrors.yaml 的 <code>files</code> 與 <code>folders</code>，大多也在清單上；少數不再每週重建的舊檔 (例如 <code>extra/</code> 的地圖、<code>hgtmix.zip</code>、<code>hgt90.zip</code>、<code>drops/hgtmix.zip</code>、舊檔名的樣式 zip) 不在清單上，請照 mirrors.yaml 從你的同步來源另外放好。下面的 <code>mirror_doctor.py</code> 會逐一檢查分流器要的每個檔。</p>
+    <p>資料夾 <code>rudymap_pmtiles_style/</code> 是向量版 PMTiles 的樣式、圖示與字形，網頁經分流器讀取 (約 220 個檔、17 MB，每週隨發版更新)，裡面每個檔都列在 <code>md5sum.txt</code>。分流器只檢查它的 <code>rudymap_pmtiles_style/files.json</code>，以這個檔判斷你的站有沒有這個資料夾、是不是最新版，所以同步時這個檔請最後才放。清單上沒有的舊檔不必刪：上面那幾個舊檔不在清單上；某一週的清單如果沒有 <code>rudymap_pmtiles_style/</code> (那一週沒發資料夾)，也請保留上一版。</p>
     <h3 class="h6 mt-3">伺服器要求</h3>
     <ul>
       <li>HTTPS，支援 <code>HEAD</code> 與 <code>Range</code> (回 206)，並回強 <code>ETag</code>。</li>
