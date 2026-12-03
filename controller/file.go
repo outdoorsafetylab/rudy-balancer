@@ -30,6 +30,9 @@ type FileController struct {
 	// <path> in that mirror's folder. Such reads are a web page's assets, not
 	// downloads, so they are not recorded (#63).
 	Folder string
+	// Styles are the paths in Folder served rewritten instead of redirected
+	// (see style.go).
+	Styles map[string]bool
 	// sources stands in for dao.FileDao.GetSources in tests.
 	sources func(ctx context.Context, file string, corsOnly bool) ([]*model.Source, error)
 }
@@ -63,6 +66,21 @@ func (c *FileController) Download(w http.ResponseWriter, r *http.Request) {
 		getSources = func(_ context.Context, file string, corsOnly bool) ([]*model.Source, error) {
 			return dao.GetSources(file, corsOnly)
 		}
+	}
+	if c.Folder != "" && c.Styles[mux.Vars(r)["path"]] {
+		// fetched by the balancer, so any mirror with the folder will do
+		sources, err := getSources(r.Context(), c.File, false)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if len(sources) > 1 {
+			// start at a random mirror, then try the others
+			i := rand.Intn(len(sources))
+			sources = append(sources[i:len(sources):len(sources)], sources[:i]...)
+		}
+		serveStyle(w, r, sources, c.Folder, c.Folder+"/"+mux.Vars(r)["path"])
+		return
 	}
 	corsOnly := r.Header.Get("Origin") != ""
 	sources, err := getSources(r.Context(), c.File, corsOnly)

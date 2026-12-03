@@ -49,7 +49,7 @@ func newRouter() (*mux.Router, error) {
 	// A folder's routes come first, so its probe file is served as part of
 	// the folder (not recorded) rather than by the plain file route below.
 	for folder, probe := range mirror.Folders {
-		c := &controller.FileController{File: folder + "/" + probe, Folder: folder}
+		c := folderController(mirror, folder, probe)
 		endpoint.HandleFunc(fmt.Sprintf("/%s/{path:.+}", folder), c.Download).Methods("GET", "HEAD", "OPTIONS")
 	}
 	for _, files := range mirror.Files {
@@ -110,4 +110,10 @@ func newRouter() (*mux.Router, error) {
 	}
 	r.NotFoundHandler = reverseProxy
 	return r, nil
+}
+
+// folderController serves /v1/<folder>/<path>: redirected to a mirror by the
+// folder's probe, except its styles, which the balancer serves itself.
+func folderController(m *mirror.Mirror, folder, probe string) *controller.FileController {
+	return &controller.FileController{File: folder + "/" + probe, Folder: folder, Styles: m.FolderStyles(folder)}
 }
