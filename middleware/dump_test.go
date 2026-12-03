@@ -1,8 +1,14 @@
 package middleware
 
 import (
+	"bytes"
+	"compress/gzip"
 	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	"service/config"
+	"service/log"
 )
 
 func TestRedact(t *testing.T) {
@@ -23,5 +29,35 @@ func TestRedact(t *testing.T) {
 	}
 	if h.Get("X-Forwarded-For") == "" {
 		t.Error("redact must not modify the request's own headers")
+	}
+}
+
+// A gzipped JSON response (the balancer's style) is dumped without its body
+// rather than failing; a plain JSON one keeps its body.
+func TestDumpEncodedBody(t *testing.T) {
+	if err := config.Init("docker"); err != nil {
+		t.Fatal(err)
+	}
+	if err := log.Init(); err != nil {
+		t.Fatal(err)
+	}
+	var gz bytes.Buffer
+	zw := gzip.NewWriter(&gz)
+	_, _ = zw.Write([]byte(`{"version":8}`))
+	_ = zw.Close()
+	for _, c := range []struct {
+		encoding string
+		body     []byte
+	}{{"gzip", gz.Bytes()}, {"", []byte(`{"version":8}`)}} {
+		d := &responseDumper{w: httptest.NewRecorder()}
+		d.Header().Set("Content-Type", "application/json")
+		if c.encoding != "" {
+			d.Header().Set("Content-Encoding", c.encoding)
+		}
+		d.WriteHeader(http.StatusOK)
+		_, _ = d.Write(c.body)
+		if err := dump(httptest.NewRequest("GET", "/v1/style/style.json", nil), nil, d); err != nil {
+			t.Errorf("Content-Encoding %q: %v", c.encoding, err)
+		}
 	}
 }

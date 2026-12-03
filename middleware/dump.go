@@ -100,7 +100,8 @@ func dump(r *http.Request, data []byte, d *responseDumper) error {
 	}
 	out.Response.Headers = d.Header()
 	data = d.b.Bytes()
-	if len(data) > 0 {
+	// a compressed body (the balancer's gzipped style) is not JSON or text
+	if len(data) > 0 && d.Header().Get("Content-Encoding") == "" {
 		ctype := d.Header().Get("Content-Type")
 		if strings.HasPrefix(ctype, "application/json") {
 			out.Response.Body = json.RawMessage(data)
