@@ -28,10 +28,14 @@ quota, which /v1/files does not show. Within one connection, 5 seconds bounds
 each socket operation rather than the whole request.
 
 A listed name ending in /files.json stands for a folder published as a
-whole (the unpacked PMTiles style). The mirror's own copy of it is read, and
-every file it names is checked for HEAD 200 and the size it gives. The MD5s
-are not checked, as that means downloading the folder; check them when you
-copy it.
+whole (the unpacked PMTiles style): the balancer checks that one file. The
+files in the folder and their MD5s are read from the mirror's own md5sum.txt,
+the release's list of every file, and each of them is downloaded and its MD5
+compared (the folder is about 17 MB).
+
+With --release, every other file md5sum.txt names is checked for HEAD 200 as
+well. Their MD5s are not compared, as that means downloading the whole
+release: run md5sum -c md5sum.txt where the files are.
 
 The exit status is 0 when nothing failed. Warnings (no strong ETag, no CORS)
 do not fail the run: a mirror without CORS still serves apps.
@@ -39,8 +43,10 @@ do not fail the run: a mirror without CORS still serves apps.
 import argparse
 import concurrent.futures
 import email.utils
+import hashlib
 import http.client
 import json
+import re
 import sys
 import time
 import urllib.parse
@@ -95,7 +101,8 @@ def allows_range(values):
     return False
 
 
-FOLDER_LIST = "files.json"  # the file that stands for a folder, listing what is in it
+FOLDER_LIST = "files.json"  # the file the balancer checks for a folder
+RELEASE_LIST = "md5sum.txt"  # the release's list of every file with its MD5
 
 
 def folder_of(name):
@@ -105,37 +112,53 @@ def folder_of(name):
     return None
 
 
-def folder_files(body):
-    """[(path, size)] from a folder's files.json; ValueError when it is not one."""
+# "<md5>  <path>", or " *" for binary mode; GNU md5sum starts the line with a
+# backslash when it had to escape a backslash or newline in the path
+MD5_LINE = re.compile(r"^(\\?)([0-9a-fA-F]{32}) [ *](.+)$")
+
+
+def release_files(body):
+    """[(path, md5)] from an md5sum list; ValueError when it is not one."""
     try:
-        data = json.loads(body)
-    except ValueError as e:
-        raise ValueError("files.json 讀不懂：%s" % e)
-    entries = data.get("files") if isinstance(data, dict) else None
-    if not isinstance(entries, list) or not entries:
-        raise ValueError("files.json 沒有檔案清單 (files 不是非空的陣列)")
+        text = body.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise ValueError("md5sum.txt 不是 UTF-8：%s" % e)
     out = []
-    for f in entries:
-        path = f.get("path") if isinstance(f, dict) else None
-        size = f.get("size") if isinstance(f, dict) else None
-        if not isinstance(path, str) or not path or path.startswith("/") or ".." in path.split("/"):
-            raise ValueError("files.json 有不合法的路徑：%r" % (path,))
-        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
-            raise ValueError("files.json 的 %s 大小不合法：%r" % (path, size))
-        out.append((path, size))
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        m = MD5_LINE.match(line)
+        if not m:
+            raise ValueError("md5sum.txt 第 %d 行讀不懂" % n)
+        path = m.group(3)
+        if m.group(1):
+            path = re.sub(r"\\(.)", lambda e: "\n" if e.group(1) == "n" else e.group(1), path)
+        if path.startswith("/") or ".." in path.split("/"):
+            raise ValueError("md5sum.txt 有不合法的路徑：%r" % path)
+        out.append((path, m.group(2).lower()))
+    if not out:
+        raise ValueError("md5sum.txt 是空的")
     return out
 
 
-def evaluate_member(size, head):
-    """Problems for one file inside a folder: present, with the size files.json gives."""
+def evaluate_member(md5, got):
+    """Problems for one file inside a folder: got is (status, MD5 of the body) or None."""
+    if got is None:
+        return [("FAIL", "連不上")]
+    status, digest = got
+    if status != 200:
+        return [("FAIL", "GET 回 %d" % status)]
+    if digest != md5:
+        return [("FAIL", "MD5 是 %s，md5sum.txt 寫 %s (還在同步？)" % (digest, md5))]
+    return []
+
+
+def evaluate_present(head):
+    """Problems for a file --release checks: only that it is there."""
     if head is None:
         return [("FAIL", "連不上")]
-    status, headers = head
-    if status != 200:
-        return [("FAIL", "HEAD 回 %d" % status)]
-    got = headers.get("content-length")
-    if got is None or int(got) != size:
-        return [("FAIL", "大小 %s，files.json 寫 %d" % (got, size))]
+    if head[0] != 200:
+        return [("FAIL", "HEAD 回 %d" % head[0])]
     return []
 
 
@@ -266,27 +289,45 @@ def head_once(url, timeout):
     return head
 
 
-def folder_members(base, folder, timeout):
-    """([(name, size)], []) for the files the mirror's files.json names, or
-    (None, [(name, problems)]) when it cannot be read. Called only once files.json
-    itself passed its check, so failing to read it now is a failure of its own."""
-    name = folder + "/" + FOLDER_LIST
-    url = base.rstrip("/") + "/" + urllib.parse.quote(name)
+def release_list(base, timeout):
+    """([(path, md5)], None) from the mirror's md5sum.txt, or (None, problem)."""
+    url = base.rstrip("/") + "/" + RELEASE_LIST
     try:
         status, _, _, data = request("GET", url, timeout=timeout * 4, body=True)
     except Exception as e:
-        return None, [(name, [("FAIL", "讀不到 files.json：%s" % (e or type(e).__name__))])]
+        return None, "讀不到 md5sum.txt：%s" % (e or type(e).__name__)
     if status != 200:
-        return None, [(name, [("FAIL", "讀 files.json 回 %d" % status)])]
+        return None, "讀 md5sum.txt 回 %d" % status
     try:
-        return [(folder + "/" + p, size) for p, size in folder_files(data)], []
+        return release_files(data), None
     except ValueError as e:
-        return None, [(name, [("FAIL", str(e))])]
+        return None, str(e)
 
 
-def check_member(base, name, size, timeout):
+def fetch_md5(url, timeout):
+    """(status, MD5 of the body) of a GET, tried once more on failure; None if unreachable."""
+    got = None
+    for attempt in range(2):
+        if attempt:
+            time.sleep(RETRY_DELAY)
+        try:
+            status, _, _, data = request("GET", url, timeout=timeout * 4, body=True)
+            got = (status, hashlib.md5(data).hexdigest() if status == 200 else None)
+        except Exception:
+            got = None
+        if got and got[0] == 200:
+            break
+    return got
+
+
+def check_member(base, name, md5, timeout):
     url = base.rstrip("/") + "/" + urllib.parse.quote(name)
-    return name, evaluate_member(size, head_once(url, timeout))
+    return name, evaluate_member(md5, fetch_md5(url, timeout))
+
+
+def check_present(base, name, timeout):
+    url = base.rstrip("/") + "/" + urllib.parse.quote(name)
+    return name, evaluate_present(head_once(url, timeout))
 
 
 def files(timeout):
@@ -355,6 +396,8 @@ def main(argv=None):
     ap.add_argument("base", help="鏡像站網址，含路徑前綴，例如 https://example.org/rudy")
     ap.add_argument("--timeout", type=float, default=5, help="每個請求的逾時秒數，含轉址 (預設 5，與健康檢查相同)")
     ap.add_argument("--jobs", type=int, default=4, help="同時檢查幾個檔 (預設 4)")
+    ap.add_argument("--release", action="store_true",
+                    help="另外檢查 md5sum.txt 列出的其他每個檔在不在 (不比對 MD5)")
     ap.add_argument("--verbose", "-v", action="store_true", help="逐檔列出每個問題 (預設把相同的警告合併成一行)")
     args = ap.parse_args(argv)
 
@@ -363,15 +406,25 @@ def main(argv=None):
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(lambda n: check(args.base, n, reference(listing[n]), args.timeout), names))
         failed = {n for n, problems in results if any(lv == "FAIL" for lv, _ in problems)}
-        for name in names:
-            folder = folder_of(name)
-            if folder is None or name in failed:  # a files.json that failed is reported already
-                continue
-            members, problems = folder_members(args.base, folder, args.timeout)
-            for bad, more in problems:  # the list's own file: one line in the summary, not two
-                results = [(n, p + more if n == bad else p) for n, p in results]
-            if members:
-                results.extend(pool.map(lambda m: check_member(args.base, m[0], m[1], args.timeout), members))
+        # a folder whose files.json failed is reported already: its files are not read
+        folders = [(n, folder_of(n)) for n in names if folder_of(n) and n not in failed]
+        if folders or args.release:
+            entries, problem = release_list(args.base, args.timeout)
+            if problem:
+                results.append((RELEASE_LIST, [("FAIL", problem)]))
+                entries = []
+            members = []  # (name, md5): each file once, and not the balancer's own files again
+            seen = set(listing)
+            for listed, folder in folders:
+                inside = [(p, m) for p, m in entries if p.startswith(folder + "/")]
+                if entries and not inside:
+                    msg = ("WARN", "md5sum.txt 沒列出 %s/ 裡的檔，資料夾沒有檢查 (清單還是舊格式？)" % folder)
+                    results = [(n, p + [msg] if n == listed else p) for n, p in results]
+                members += [(p, m) for p, m in inside if p not in seen]
+                seen.update(p for p, _ in inside)
+            others = [p for p, _ in entries if p not in seen] if args.release else []
+            results.extend(pool.map(lambda e: check_member(args.base, e[0], e[1], args.timeout), members))
+            results.extend(pool.map(lambda n: check_present(args.base, n, args.timeout), others))
 
     for line in report(results, args.verbose):
         print(line)
