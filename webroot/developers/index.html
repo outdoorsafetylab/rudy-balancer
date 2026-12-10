@@ -73,11 +73,11 @@ map.addLayer({ id: "rudy", type: "raster", source: "rudy" });</code></pre>
       <section data-kind="web-pmtiles">
         <h2 class="h5 mt-4" id="web-pmtiles">向量版 PMTiles (測試中)</h2>
         <div class="alert alert-warning py-2" role="note">向量版還在測試，檔案與樣式的內容可能隨時調整。</div>
-        <p>向量版是 PMTiles 格式，用 MapLibre 畫。每個地區有自己的地圖檔，多數地區另有高程檔，樣式所有地區共用一份；每週發布。以台灣為例：</p>
+        <p>向量版是 PMTiles 格式，用 MapLibre 畫。每個地區有自己的地圖檔，多數地區另有高程檔，樣式所有地區共用一份；每週發布。各地區的檔名見 <a href="https://rudymap.tw/v1/rudymap_regions.json"><code>rudymap_regions.json</code></a>，不要從台灣的檔名推。以台灣為例：</p>
         <ul>
           <li>地圖：<code>MOI_OSM_Taiwan_TOPO_Rudy.pmtiles</code>，縮放層級 4–14。</li>
           <li>高程：<code>taiwan_dem.pmtiles</code>，畫地形陰影用，縮放層級 6–12，可以不用。</li>
-          <li>樣式：<code>rudymap_pmtiles_style.zip</code>，所有地區共用。裡面有 <code>style.json</code> 與紙本風格的 <code>paper.json</code>、圖示 <code>sprite/</code> 與 <code>sprite-paper/</code>、拉丁字形 <code>glyphs/</code> (各字型只有 <code>0-255.pbf</code> 一段)、<code>version.txt</code>。</li>
+          <li>樣式：<code>rudymap_pmtiles_style.zip</code>，所有地區共用。裡面有 <code>style.json</code> 與紙本風格的 <code>paper.json</code>、圖示 <code>sprite/</code> 與 <code>sprite-paper/</code>、字形 <code>glyphs/</code> (Noto Sans Regular、Bold、Italic 三種字型，各 21 段，涵蓋各地區地名用到的拉丁、希臘、斯拉夫等文字與常用符號；中日韓文字與全形字不在裡面。字形授權在 <code>glyphs/LICENSE.txt</code>，隨字形一起散佈時請附上)、<code>version.txt</code>。</li>
         </ul>
         <p>只畫台灣、想最省事，直接載入分流器上的樣式即可，不必自己放任何檔：</p>
         <pre><code>maplibregl.addProtocol("pmtiles", new pmtiles.Protocol({ metadata: true }).tile);
@@ -117,7 +117,7 @@ new maplibregl.Map({ container: "map", style,
         <p>地圖開著時，如果讀取開始失敗 (那一站壞了或被排除)，請重新問一次分流器，用它轉到的新網址重建地圖檔和高程檔的來源。</p>
         <p>要把地圖檔也放在自己的網站，伺服器要支援 HTTP Range 請求，網頁在別的網域時要開 CORS。</p>
         <h3 class="h6 mt-3">版本與圖層開關</h3>
-        <p>地圖檔 metadata 的 <code>version</code>、樣式 metadata 的 <code>taiwan-topo:version</code> 和 <code>version.txt</code> 相同，就是同一週的地圖和樣式。地圖檔 metadata 的 <code>taiwan-topo:dem_version</code> 是同地區高程檔的內容版本，只在高程改變時才變，沒變就不必重新下載高程檔。</p>
+        <p>台灣的地圖檔 metadata 的 <code>version</code>、樣式 metadata 的 <code>taiwan-topo:version</code> 和 <code>version.txt</code> 相同，就是同一週的地圖和樣式。發版後鏡像站還在同步時，可能拿到不同週的地圖檔和樣式，這時請保留手上的版本，稍後再下載一次。台灣以外的地區各有建置時程，地圖檔的 <code>version</code> 本來就跟樣式不同。地圖檔 metadata 的 <code>taiwan-topo:dem_version</code> 是同地區高程檔的內容版本，只在高程改變時才變，沒變就不必重新下載高程檔。</p>
         <p>樣式 metadata 的 <code>taiwan-topo:overlays</code> 列出各個開關和它打開的分類，<code>taiwan-topo:style-cats</code> 是一直開著的分類，每個圖層的 <code>metadata["taiwan-topo:cats"]</code> 列出它需要的分類。需要的分類都開著，圖層才顯示，和魯地圖 Mapsforge 主題的選單相同。不做圖層開關的應用程式照樣式原樣畫即可。</p>
       </section>
     </section>
@@ -157,14 +157,14 @@ new maplibregl.Map({ container: "map", style,
               <tr><td><code>MOI_OSM_Taiwan_TOPO_Rudy_hs_style.zip</code></td><td>主題 (有地形陰影，建議預設)：<code>MOI_OSM.xml</code> 與它的圖示資料夾</td></tr>
               <tr><td><code>MOI_OSM_Taiwan_TOPO_Rudy_style.zip</code></td><td>同一個主題，沒有地形陰影</td></tr>
               <tr><td><code>MOI_OSM_Taiwan_TOPO_Lite_style.zip</code></td><td>輕量版地圖用的主題</td></tr>
-              <tr><td><code>hgtmix.zip</code>、<code>hgt90.zip</code></td><td>高程檔，每 1 度一個 <code>.hgt</code>，畫地形陰影用：<code>hgtmix.zip</code> 較精細，配 10 公尺等高線的地圖；<code>hgt90.zip</code> 是 90 公尺，配輕量版</td></tr>
+              <tr><td><code>hgtmix.zip</code>、<code>hgt90.zip</code></td><td>高程檔，每 1 度一個 <code>.hgt</code>，畫地形陰影用：<code>hgtmix.zip</code> 較精細，配 10 公尺等高線的地圖；<code>hgt90.zip</code> 是 90 公尺，配輕量版。高程檔只在高程資料改變時才更新，不是每週重建</td></tr>
               <tr><td><code>MOI_OSM_Taiwan_TOPO_Rudy.poi.zip</code></td><td>只有 POI (Mapsforge POI 資料庫)，給只要搜尋地點的應用程式</td></tr>
               <tr><td><code>MOI_OSM_Taiwan_TOPO_Rudy.zip</code></td><td>三合一包：地圖、主題、高程檔 (<code>hgtmix</code>) 一次下載，裡面分成 <code>map/</code>、<code>mapthemes/</code>、<code>hgt/</code>；地圖和主題一定是同一週的</td></tr>
                 <tr><td><code>MOI_OSM_Taiwan_TOPO_Lite.zip</code></td><td>輕量版三合一包：輕量版地圖、主題 (<code>MOI_OSM_Lite.xml</code>)、<code>hgt90</code>，結構同上</td></tr>
             </tbody>
           </table>
         </div>
-        <p>其他地區的檔名與內容，見各地區的下載頁 (<a href="https://rudymap.tw/">魯地圖官網</a>)。</p>
+        <p>其他地區的檔名，請讀 <a href="https://rudymap.tw/v1/rudymap_regions.json"><code>https://rudymap.tw/v1/rudymap_regions.json</code></a>，不要從台灣的檔名推：各地區的 Mapsforge 地圖、PMTiles 地圖檔與高程檔命名各不相同，也有地區沒有高程檔。清單列出每個地區的範圍、檔案，以及共用的主題與向量版樣式，隨台灣每週發版更新；它也經分流器轉址，請快取，不要每次開啟應用程式都讀。</p>
         <h3 class="h6 mt-3">在應用程式裡顯示</h3>
         <ol>
           <li>依<a href="#app-download">下載規則</a>下載地圖、主題，要地形陰影再加高程檔，各自解開。</li>
@@ -178,11 +178,11 @@ new maplibregl.Map({ container: "map", style,
       <section data-kind="app-pmtiles">
         <h2 class="h5 mt-4" id="app-pmtiles">向量版 PMTiles (測試中)</h2>
         <div class="alert alert-warning py-2" role="note">向量版還在測試，檔案與樣式的內容可能隨時調整。</div>
-        <p>向量版是 PMTiles 格式，用 MapLibre 畫。每個地區有自己的地圖檔，多數地區另有高程檔，樣式所有地區共用一份；每週發布。以台灣為例：</p>
+        <p>向量版是 PMTiles 格式，用 MapLibre 畫。每個地區有自己的地圖檔，多數地區另有高程檔，樣式所有地區共用一份；每週發布。各地區的檔名見 <a href="https://rudymap.tw/v1/rudymap_regions.json"><code>rudymap_regions.json</code></a>，不要從台灣的檔名推。以台灣為例：</p>
         <ul>
           <li>地圖：<code>MOI_OSM_Taiwan_TOPO_Rudy.pmtiles</code>，縮放層級 4–14。</li>
           <li>高程：<code>taiwan_dem.pmtiles</code>，畫地形陰影用，縮放層級 6–12，可以不用。</li>
-          <li>樣式：<code>rudymap_pmtiles_style.zip</code>，所有地區共用。裡面有 <code>style.json</code> 與紙本風格的 <code>paper.json</code>、圖示 <code>sprite/</code> 與 <code>sprite-paper/</code>、拉丁字形 <code>glyphs/</code> (各字型只有 <code>0-255.pbf</code> 一段)、<code>version.txt</code>。</li>
+          <li>樣式：<code>rudymap_pmtiles_style.zip</code>，所有地區共用。裡面有 <code>style.json</code> 與紙本風格的 <code>paper.json</code>、圖示 <code>sprite/</code> 與 <code>sprite-paper/</code>、字形 <code>glyphs/</code> (Noto Sans Regular、Bold、Italic 三種字型，各 21 段，涵蓋各地區地名用到的拉丁、希臘、斯拉夫等文字與常用符號；中日韓文字與全形字不在裡面。字形授權在 <code>glyphs/LICENSE.txt</code>，隨字形一起散佈時請附上)、<code>version.txt</code>。</li>
         </ul>
         <p>樣式有兩個資料來源：<code>topo</code> 是地圖，<code>dem</code> 是高程。樣式裡的來源網址、<code>glyphs</code> 和 <code>sprite</code> 都是相對檔名，載入前請依來源 id 換成地圖檔和高程檔的完整網址。沒有高程檔，就拿掉 <code>dem</code> 來源、用到它的圖層，以及指向它的 <code>terrain</code> 設定 (如果有)。填不到來源請當成錯誤，不要沿用樣式裡寫的網址，否則可能畫出別的地區。</p>
             <p>用 MapLibre Native 離線顯示，需要能讀 <code>pmtiles://</code> 的版本。</p>
@@ -190,14 +190,14 @@ new maplibregl.Map({ container: "map", style,
           <li>依<a href="#app-download">下載規則</a>下載共用的樣式 <code>rudymap_pmtiles_style.zip</code> 和地區的地圖檔、高程檔。</li>
           <li>解開樣式 zip，網址改成本機檔，例如 <code>pmtiles://file:///…/MOI_OSM_Taiwan_TOPO_Rudy.pmtiles</code>、<code>file:///…/glyphs/{fontstack}/{range}.pbf</code>、<code>file:///…/sprite/sprite</code>。</li>
           <li>中日韓文字用手機字型畫：Android 要在地圖選項設定 <code>localIdeographFontFamily</code> (Flutter 的 maplibre_gl 0.28.1 起預設已設定)，iOS 預設已開啟。</li>
-          <li>MapLibre Native (Android 13.7.1、iOS 7.0.0 實測) 讀不到拉丁字形時，有文字的圖磚整張不畫，所以 zip 附了拉丁字形 <code>glyphs/</code>。</li>
-          <li>其他字 (中日韓文字與全形標點以外)，Native 會照 <code>glyphs</code> 的網址去讀 zip 裡沒有的字形段，例如 <code>–</code> (8192-8447)、<code>℃</code> (8448-8703)、<code>ā</code> (256-511)；讀不到時，標籤用到那些字的圖磚整張不畫 (同樣實測)。可以為缺的段補空檔 (那些字不畫，地圖照常)，或自己放完整字形。</li>
+          <li>MapLibre Native (Android 13.7.1、iOS 7.0.0 實測) 讀不到字形時，有文字的圖磚整張不畫，所以 zip 附了字形 <code>glyphs/</code>。</li>
+          <li>zip 已附各地區地名用得到的 21 段。標籤用到其他段的字 (中日韓文字與全形標點以外) 時，Native 會照 <code>glyphs</code> 的網址去讀那一段，讀不到時那張圖磚可能整張不畫。可以為 zip 裡沒有的段補空檔 (那些字不畫，地圖照常；zip 裡已有的檔不要覆蓋)，或自己放完整字形。</li>
           <li>全形標點在 zip 裡沒有字形。MapLibre Native (Android 13.7.1、iOS 7.0.0 實測) 會用手機字型畫；其他 SDK 或版本請用含全形括號的地名確認畫得出來。</li>
           <li>地圖檔 metadata 的 <code>attribution</code> 是 HTML (含連結)，原生畫面請先轉成純文字，或自行處理連結。</li>
         </ul>
         <p>也可以不下載地圖檔，線上分段讀：地圖檔和高程檔先對 <code>rudymap.tw</code> 發一次 <code>HEAD</code>，之後的分段都直接讀它轉到的鏡像站網址 (<code>pmtiles://https://…</code>)，讀取開始失敗時再問一次分流器。應用程式的請求不帶 <code>Origin</code>，每次經分流器都可能分到另一站、接到另一份檔。樣式、字形與圖示照樣用解開的 zip。線上讀沒有訊號就看不到，要在山上用請下載。</p>
         <h3 class="h6 mt-3">版本與圖層開關</h3>
-        <p>地圖檔 metadata 的 <code>version</code>、樣式 metadata 的 <code>taiwan-topo:version</code> 和 <code>version.txt</code> 相同，就是同一週的地圖和樣式。地圖檔 metadata 的 <code>taiwan-topo:dem_version</code> 是同地區高程檔的內容版本，只在高程改變時才變，沒變就不必重新下載高程檔。</p>
+        <p>台灣的地圖檔 metadata 的 <code>version</code>、樣式 metadata 的 <code>taiwan-topo:version</code> 和 <code>version.txt</code> 相同，就是同一週的地圖和樣式。發版後鏡像站還在同步時，可能拿到不同週的地圖檔和樣式，這時請保留手上的版本，稍後再下載一次。台灣以外的地區各有建置時程，地圖檔的 <code>version</code> 本來就跟樣式不同。地圖檔 metadata 的 <code>taiwan-topo:dem_version</code> 是同地區高程檔的內容版本，只在高程改變時才變，沒變就不必重新下載高程檔。</p>
         <p>樣式 metadata 的 <code>taiwan-topo:overlays</code> 列出各個開關和它打開的分類，<code>taiwan-topo:style-cats</code> 是一直開著的分類，每個圖層的 <code>metadata["taiwan-topo:cats"]</code> 列出它需要的分類。需要的分類都開著，圖層才顯示，和魯地圖 Mapsforge 主題的選單相同。不做圖層開關的應用程式照樣式原樣畫即可。</p>
       </section>
       <section data-detail data-kinds="app-mapsforge app-pmtiles">
@@ -206,13 +206,13 @@ new maplibregl.Map({ container: "map", style,
           檔案的網址是 <code>https://rudymap.tw/v1/&lt;檔名&gt;</code>。分流器不送檔案，只回 302 轉址到一個鏡像站，並留下一筆轉址紀錄。
         </p>
         <ul>
-          <li><strong>檢查有沒有新版，請用 <code>HEAD</code>。</strong><code>HEAD</code> 一樣會轉址，跟著轉址就能拿到鏡像站的 <code>Content-Length</code> 等資訊，而且不會留下轉址紀錄。但各站的 <code>Last-Modified</code>、<code>ETag</code> 不能互相比較：同一份檔，有的站記的是上傳時間，ETag 的格式也各站不同，拿上次記下的值跟這次分到的另一站比，會誤以為有新版。要判斷新舊，請比對檔案裡的版本 (向量版是地圖檔 metadata 的 <code>version</code>)，或只拿同一站的值比。</li>
-          <li><strong>下載只 <code>GET</code> 一次。</strong>跟著轉址下載就好，不需要先另外發一個請求確認。</li>
+          <li><strong>檢查有沒有新版，請用 <code>HEAD</code>。</strong><code>HEAD</code> 一樣會轉址，跟著轉址就能拿到鏡像站的 <code>Content-Length</code> 與修改時間，而且不會留下轉址紀錄。修改時間先看 <code>x-amz-meta-mtime</code> (Unix 秒數，用物件儲存的站才有)，沒有再看 <code>Last-Modified</code>；分流器也用這個值排除還在同步的站。只有比上次下載時記下的時間晚才算有新版，相同或較早都不算 (可能分到還沒同步的站)。<code>ETag</code> 各站格式不同，不要拿來比。下載後可以再用檔案裡的版本確認 (向量版是地圖檔 metadata 的 <code>version</code>)；要讀地圖檔的 metadata，請對 <code>HEAD</code> 轉到的鏡像站網址發 <code>Range</code>，不要經 <code>rudymap.tw</code>，否則每次都會算成一次下載。</li>
+          <li><strong>下載只 <code>GET</code> 一次。</strong>跟著轉址下載就好。需要先知道大小可以先發 <code>HEAD</code>，它不留紀錄；<code>GET</code> 可能分到另一站，以 <code>GET</code> 回應的 <code>Content-Length</code> 為準。</li>
           <li><strong>續傳直接打轉址後的鏡像站網址，並帶 <code>If-Range</code>。</strong>鏡像站都支援 <code>Range</code>。重新打 rudymap.tw 可能被派到另一個站，兩站的檔案可能暫時不同；同一站也可能在下載途中換成新一週的檔。續傳時帶 <code>If-Range</code>，值用第一次回應的 <code>ETag</code>：檔案沒換會回 206，換過了會回 200 整份檔，這時請從頭寫，不要接上。整份重新下載則可以重新經 rudymap.tw。</li>
           <li><strong><code>rudymap.tw</code> 連不上時，改用備援入口 <code>rudy.oslab.tw</code>，</strong>路徑不變。</li>
             <li><strong>先確認空間。</strong>解開 zip 時要同時放 zip 與解出的檔，大約需要檔案兩倍的空間。</li>
         </ul>
-        <p>同一個檔重複打 rudymap.tw，不但會留下重複的紀錄、讓使用報告只能估算下載次數，每次還可能被派到不同的站。</p>
+        <p>同一個檔重複打 rudymap.tw，不但會留下重複的紀錄，每次還可能被派到不同的站。</p>
         <p>兩個入口都連不上時的退路，見<a href="/deployment">部署架構</a>的「建議下游的退路順序」。</p>
       </section>
       <section data-detail data-kinds="app-mapsforge app-pmtiles app-tiles">
@@ -236,6 +236,7 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
           <li><strong>下載檔案的請求也要帶。</strong>應用程式裡常有不只一個 HTTP 元件：查詢更新用一個，實際下載大檔又用另一個 (背景下載、續傳用的函式庫)。只設定其中一個的話，真正的下載仍會是函式庫的預設值。請確認每一個會連到 rudymap.tw 的請求都帶同樣的名稱。</li>
           <li><strong>預設值認不出是哪個應用程式。</strong>iOS 原生的網路元件 (URLSession) 會把執行檔名稱放在 <code>User-Agent</code> 最前面，那常是專案內部代號 (Flutter 專案預設是 <code>Runner</code>)；Dart 的 <code>HttpClient</code> 預設是 <code>Dart/x.y</code>。兩種都請明確設定成應用程式的名稱。</li>
           <li><strong>不要只送 <code>Mozilla/5.0</code>。</strong>這看起來像瀏覽器，卻沒有任何可辨識的資訊。</li>
+          <li><strong>OkHttp 4.7.2 的預設值會拿不到檔案。</strong><code>User-Agent</code> 是 <code>okhttp/4.7.2</code> 的請求，分流器不轉址、回 200 空內容，請務必設定應用程式的名稱。</li>
         </ul>
         <h3 class="h6 mt-3">各平台設定方式</h3>
         <ul>
@@ -256,7 +257,7 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
               </tr>
             </thead>
             <tbody>
-              <tr><td>綠野遊蹤</td><td><code>User-Agent</code> 為 <code>Green Tracks</code>；<code>okhttp/</code> 預設值目前也算作綠野遊蹤 (實測幾乎都是它下載檔案時發出的請求)</td></tr>
+              <tr><td>綠野遊蹤</td><td><code>User-Agent</code> 為 <code>Green Tracks</code>；<code>okhttp/</code> 預設值目前也算作綠野遊蹤</td></tr>
               <tr><td>蛙弟</td><td><code>User-Agent</code> 以 <code>wadi/</code> 開頭</td></tr>
               <tr><td>台灣大地羅盤</td><td><code>User-Agent</code> 以 <code>twdcompass/</code> 開頭</td></tr>
                 <tr><td>Dija 抵家</td><td><code>User-Agent</code> 以 <code>dija/</code> 開頭</td></tr>
@@ -280,11 +281,13 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
         <li><strong>登記</strong>：到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上產品名稱、網址 (網站；沒有網站的應用程式，給 Google Play 或 App Store 的頁面)、聯絡方式，以及 <code>User-Agent</code> 的開頭 (應用程式) 或網站的主機名稱 (網頁)。我們會登記到 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/downstreams.yaml">downstreams.yaml</a>。登記不是使用的前提，也不影響分流。</li>
       </ul>
       <h2 class="h5 mt-4" id="copyright">版權與出處</h2>
-      <p>魯地圖的授權與散佈方式，請見<a href="https://rudymap.tw/">魯地圖官網</a>的「地圖版權與散佈說明」。地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>；台灣的等高線與高程來自內政部。</p>
+      <p>魯地圖的授權與散佈方式，請見<a href="https://rudymap.tw/">魯地圖官網</a>的「地圖版權與散佈說明」。地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>；台灣的等高線與高程主要來自內政部，馬祖、烏坵、北方三島來自 JAXA AW3D30。</p>
+      <p>請標明魯地圖與說明網頁的網址 (例如「地圖：<a href="https://rudymap.tw/">魯地圖 rudymap.tw</a>」)，再加上下面的資料出處：</p>
       <ul>
         <li>線上圖磚：標示 tilejson 的 <code>attribution</code>。</li>
         <li>向量版：標示地圖檔 metadata 的 <code>attribution</code>，裡面有這個地區的高程來源。樣式本身不帶出處，沒讀地圖檔的 metadata，地圖上就沒有任何出處；網頁用 <code>pmtiles.Protocol({ metadata: true })</code> 即可 (見<a href="#web-pmtiles">網頁的範例</a>)。</li>
       </ul>
+      <p>主題 (Mapsforge 主題與向量版樣式) 改自 Tobias Kühn 的 Elevate 主題，授權是 CC BY-NC-SA 3.0，原文在主題 zip 與樣式 zip 的 <code>License.txt</code>。應用程式收費時能不能用，見常見問題的<a href="/faq#paid-apps">這一題</a>。</p>
 
       <h2 class="h5 mt-4" id="contact">聯絡我們</h2>
       <p>有任何問題，或想知道你的應用程式或網站在報告裡怎麼計算，請來信 <code>outdoorsafetylab 小老鼠 gmail 點 com</code>。程式與設定在 <a href="https://github.com/outdoorsafetylab/rudy-balancer">GitHub</a>，也歡迎開 issue。</p>
