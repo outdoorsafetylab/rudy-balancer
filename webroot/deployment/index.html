@@ -234,8 +234,8 @@
     <p>歡迎架設鏡像站，一起分擔下載。</p>
     <h3 class="h6 mt-3">怎麼加入</h3>
     <ol>
-      <li>到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上站台網址、可以私下收訊的聯絡方式 (例如 email)、想同步哪些檔 (只有台灣，或全部地區)，以及流量有沒有限制。</li>
-      <li>由魯地圖作者決定是否加入。確定後，我們用你在 issue 留的聯絡方式私下寄上游的唯讀金鑰，不會貼在 issue 裡；照下面的<a href="#mirror-sync">怎麼同步</a>設定。</li>
+      <li>到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上站台網址、email (私下寄金鑰，以及站台有狀況時聯絡)、想同步哪些檔 (只有台灣，或全部地區)，以及流量有沒有限制。</li>
+      <li>由魯地圖作者決定是否加入。確定後，我們寄上游的唯讀金鑰到你在 issue 留的 email，不會貼在 issue 裡；照下面的<a href="#mirror-sync">怎麼同步</a>設定。</li>
       <li>確定後我們把站台加進分流器的設定 (<a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>)，通過下面的檢查後開始分到下載。</li>
     </ol>
     <h3 class="h6 mt-3" id="mirror-sync">怎麼同步</h3>
@@ -243,15 +243,18 @@
       <li>用唯讀金鑰經 S3 API 從上游 (Cloudflare R2) 同步貯體 <code>rudymap-data</code> 的 <code>share-mapdata/</code>。端點與金鑰在加入時提供。</li>
       <li>不接受從公開網址 (<code>data.rudymap.tw</code>) 同步：那裡的 <code>Last-Modified</code> 是上傳時間，比其他站新，分流器會因此把其他站都排除 (見<a href="#mirror-server">伺服器要求</a>)。</li>
       <li>用 rclone 時，remote 設 <code>type = s3</code>、<code>provider = Cloudflare</code>、<code>no_check_bucket = true</code>，不要加 <code>--use-server-modtime</code>。rclone 會讀上游每個檔記著的原始修改時間 (<code>x-amz-meta-mtime</code>)，照它寫到你的站；加了這個參數就會改用上傳時間。</li>
-      <li>清單最後才放。發版上傳要兩個多小時，這段時間上游新舊混在一起。先把清單 (各層的 <code>md5sum.txt</code>、各地區的 <code>地區_md5sum.txt</code>、<code>rudymap_regions.json</code>、<code>rudymap_pmtiles_style/files.json</code>) 另存，再同步其他檔，最後放另存的那份。這樣你的站上看到新清單時，上面的檔都已經到齊。發版途中同步的那一輪，另存的可能還是上一版的清單，有幾個檔已經是新版，<code>md5sum -c</code> 會對不上，下一輪同步後就一致。</li>
+      <li>清單最後才放。發版上傳要兩個多小時，這段時間上游新舊混在一起。先把清單 (各層的 <code>md5sum.txt</code>、各地區的 <code>地區_md5sum.txt</code>、<code>rudymap_regions.json</code>、<code>rudymap_pmtiles_style/files.json</code>) 另存，再同步其他檔，最後放另存的那份。這樣你的站上看到新清單時，上面的檔都已經到齊。發版途中同步的那一輪，另存的可能還是上一版的清單，有幾個檔已經是新版，<code>md5sum -c</code> 會對不上；等上游完成這次發版，再同步一次就一致。<code>md5sum.txt</code> 列著樣式資料夾的檔，所以放在 <code>files.json</code> 之後，跟上游上傳的順序一樣。</li>
     </ul>
     <p>rclone 的範例 (<code>r2:</code> 是上游、<code>mirror:</code> 是你的站)：</p>
     <pre><code>src=r2:rudymap-data/share-mapdata; dst=mirror:你的路徑; tmp=$(mktemp -d)
 lists=(--filter '+ *md5sum.txt' --filter '+ /rudymap_regions.json' --filter '+ /rudymap_pmtiles_style/files.json' --filter '- **')
 files=(--filter '- *md5sum.txt' --filter '- /rudymap_regions.json' --filter '- /rudymap_pmtiles_style/files.json')
+rest=(--filter '+ /rudymap_regions.json' --filter '+ /rudymap_pmtiles_style/files.json' --filter '- **')
+md5s=(--filter '+ *md5sum.txt' --filter '- **')
 rclone copy "${lists[@]}" "$src" "$tmp" &amp;&amp;   # 1. 先另存清單
 rclone sync "${files[@]}" "$src" "$dst" &amp;&amp;   # 2. 其他檔
-rclone sync "${lists[@]}" "$tmp" "$dst"       # 3. 最後放清單</code></pre>
+rclone sync "${rest[@]}" "$tmp" "$dst" &amp;&amp;    # 3. 清單，md5sum 以外
+rclone sync "${md5s[@]}" "$tmp" "$dst"        # 4. 最後放 md5sum</code></pre>
     <p>只想分擔下載量的站，可以只放 mirrors.yaml 列的檔 (見下面)，清單一樣最後放。</p>
     <h3 class="h6 mt-3">要放的檔</h3>
     <p>路徑與分流器上的檔名相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 對應 <code>https://你的站/hgtmix.zip</code>。大多數檔在根目錄，每日版在 <code>drops/</code>。站台可以有路徑前綴，例如 <code>https://你的站/rudy/hgtmix.zip</code>。</p>
