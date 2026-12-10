@@ -11,6 +11,8 @@ The rudymap project's resources that rudy-balancer needs, as one Terraform root 
   token it reads.
 - `tiles_data.tf`: the Cloudflare token the tiles service's release builds read to sync the
   vector map's files to `data.rudymap.tw`.
+- `mirrors_read.tf`: the container of the read-only key mirrors sync with from the bucket in
+  `data.tf`.
 - `data.tf`: on Cloudflare, not in the project: the R2 bucket behind
   `data.rudymap.tw` (the vector map's files), its custom domain, and
   rudymap.tw's cache rules.
