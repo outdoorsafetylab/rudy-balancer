@@ -11,6 +11,8 @@ The rudymap project's resources that rudy-balancer needs, as one Terraform root 
   token it reads.
 - `tiles_data.tf`: the Cloudflare token the tiles service's release builds read to sync the
   vector map's files to `data.rudymap.tw`.
+- `mirrors_read.tf`: the container of the read-only key mirrors sync with from the bucket in
+  `data.tf`.
 - `data.tf`: on Cloudflare, not in the project: the R2 bucket behind
   `data.rudymap.tw` (the vector map's files), its custom domain, and
   rudymap.tw's cache rules.
@@ -46,13 +48,16 @@ after such an apply, the next plan comment must read *No changes*.
 3. Add each secret's first version. None of the values enters git or state:
 
    ```sh
-   printf '%s' "$VALUE" | gcloud secrets versions add <statuspage-key|aws-access-key-id|aws-secret-access-key|cloudflare-analytics-token|r2-rudymap-data-writer> \
+   printf '%s' "$VALUE" | gcloud secrets versions add <statuspage-key|aws-access-key-id|aws-secret-access-key|cloudflare-analytics-token|r2-rudymap-data-writer|rudymap-mirrors-read> \
      --project=rudymap --data-file=-
    ```
 
    `r2-rudymap-data-writer` is a Cloudflare API token with only Workers R2 Storage Bucket Item
    Write on the bucket in `data.tf`. The tiles service's build identity also needs
    `roles/secretmanager.secretAccessor` on it, given by hand like the usage export's.
+
+   `rudymap-mirrors-read` holds the read-only key mirrors sync with (`mirrors_read.tf`), as a
+   JSON object: `access_key_id`, `secret_access_key`, `endpoint`, `bucket`, `prefix`.
 
 4. `data.tf` reads two Cloudflare tokens, neither in git or state:
    - plan (pull requests, which run their own code) reads a read-only one,
