@@ -45,7 +45,7 @@
 
     <figure class="arch my-4">
       <svg viewBox="0 0 640 540" role="img" aria-labelledby="arch-title">
-        <title id="arch-title">魯地圖發版寫入上游，各鏡像站從上游同步；Mapsforge 與 PMTiles 地圖檔經入口轉址到鏡像站；PNG 圖磚由 Cloudflare 快取，快取沒有時才問後面的圖磚服務，圖磚服務每週建置、預先畫好並預暖快取</title>
+        <title id="arch-title">魯地圖發版寫入上游，各鏡像站從魯地圖作者指定的來源同步；Mapsforge 與 PMTiles 地圖檔經入口轉址到鏡像站；PNG 圖磚由 Cloudflare 快取，快取沒有時才問後面的圖磚服務，圖磚服務每週建置、預先畫好並預暖快取</title>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M0,0 L10,5 L0,10 z" fill="#3a4280" />
@@ -59,14 +59,14 @@
         <g class="box">
           <rect x="450" y="10" width="180" height="60" rx="6" fill="#eef0fa" stroke="#3a4280" stroke-width="1.5" />
           <text x="540" y="37" text-anchor="middle" font-size="15" fill="#212529">上游 (Cloudflare R2)</text>
-          <text x="540" y="57" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">鏡像站的同步來源</text>
+          <text x="540" y="57" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">發版的檔案放這裡</text>
         </g>
         <g class="flow" fill="none" stroke="#3a4280" stroke-width="1.5">
           <path d="M370,40 L448,40" marker-end="url(#arrow)" />
           <path d="M540,70 L540,118" marker-end="url(#arrow)" />
         </g>
         <text x="409" y="32" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">寫入</text>
-        <text x="548" y="99" class="sub" text-anchor="start" font-size="12" fill="#6c757d">各站自行同步</text>
+        <text x="548" y="99" class="sub" text-anchor="start" font-size="12" fill="#6c757d">各站從指定的來源同步</text>
         <g transform="translate(0,100)">
         <g class="box">
           <rect x="10" y="55" width="135" height="56" rx="6" fill="#fff" stroke="#3a4280" stroke-width="1.5" />
@@ -133,7 +133,7 @@
         <text x="411" y="305" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">預暖</text>
         </g>
       </svg>
-      <figcaption class="text-muted small">魯地圖發版時把檔案寫入上游，各鏡像站再各自從上游同步，所以發版後有先有後 (見<a href="#sync">同步</a>)。Mapsforge 與 PMTiles 地圖檔 (整個下載，或線上分段讀取 PMTiles) 都經入口轉址 (302)，檔案直接從鏡像站送出，不經過分流器。PNG 圖磚另由 tiles.rudymap.tw 提供：Cloudflare 快取沒有的圖磚才問後面的圖磚服務；每週建置時先畫好常用的縮放層級並預暖快取，見<a href="#tiles">線上圖磚</a>。</figcaption>
+      <figcaption class="text-muted small">魯地圖發版時把檔案寫入上游，各鏡像站再各自從魯地圖作者指定的來源同步，所以發版後有先有後 (見<a href="#sync">同步</a>)。Mapsforge 與 PMTiles 地圖檔 (整個下載，或線上分段讀取 PMTiles) 都經入口轉址 (302)，檔案直接從鏡像站送出，不經過分流器。PNG 圖磚另由 tiles.rudymap.tw 提供：Cloudflare 快取沒有的圖磚才問後面的圖磚服務；每週建置時先畫好常用的縮放層級並預暖快取，見<a href="#tiles">線上圖磚</a>。</figcaption>
     </figure>
 
     <h2 class="h5 mt-4">兩個入口</h2>
@@ -151,9 +151,9 @@
     <h3 class="h6 mt-3" id="sync">同步</h3>
     <ul>
       <li>魯地圖每次發版 (每週一次，<code>drops/</code> 底下的檔每天更新) 把檔案寫入上游：Cloudflare R2 上的一份。</li>
-      <li>各鏡像站再各自從上游同步新檔。什麼時候同步、用什麼工具，由各站自行安排，所以發版後各站有先有後。</li>
+      <li>各鏡像站從魯地圖作者在加入時指定的來源同步新檔，不一定是上游。什麼時候同步、用什麼工具，由各站自行安排，所以發版後各站有先有後。</li>
       <li>某個檔還沒同步到新版的站，那個檔暫時不分到它，追上後自動恢復 (見<a href="#pick">分流器怎麼挑站</a>)。</li>
-      <li>狀態頁也列出上游「Cloudflare R2 來源」。分流器同樣每 30 分鐘檢查它，但不會把下載轉到它。上游缺檔或落後時，所有鏡像站都會跟著落後。</li>
+      <li>狀態頁也列出上游「Cloudflare R2 來源」。分流器同樣每 30 分鐘檢查它，但不會把下載轉到它。</li>
     </ul>
 
     <h2 class="h5 mt-4" id="pick">分流器怎麼挑站</h2>
@@ -168,12 +168,12 @@
     <h2 class="h5 mt-4" id="tiles">線上圖磚 (tiles.rudymap.tw)</h2>
     <ul>
       <li>跟地圖檔是兩套：看 PNG 圖磚時不經過分流器，也不用鏡像站。<code>tiles.rudymap.tw</code> 把每週的魯地圖 Mapsforge 地圖與主題畫成 PNG 圖磚。線上地圖也可以改用 PMTiles：它是地圖檔，跟其他檔一樣經分流器從鏡像站讀取 (分段讀，不必整個下載；測試中，見<a href="/developers#web-pmtiles">開發者整合</a>)。</li>
-      <li>分兩層：請求先到 Cloudflare 的快取，快取裡有就直接回；沒有才問後面的圖磚服務。圖磚服務對地圖範圍內縮放層級 7–14 的圖磚直接回預先畫好的；其餘 (15–18，以及地圖範圍外) 是收到請求才當場畫；6 以下不提供，回 400，每張要多等一下，畫好之後同樣留在 Cloudflare 的快取裡。</li>
+      <li>分兩層：請求先到 Cloudflare 的快取，快取裡有就直接回；沒有才問後面的圖磚服務。圖磚服務對地圖範圍內縮放層級 7–14 的圖磚直接回預先畫好的；其餘 (15–18，以及地圖範圍外) 是收到請求才當場畫，每張要多等一下，畫好之後同樣留在 Cloudflare 的快取裡。6 以下不提供，回 400。</li>
       <li>每週建置：魯地圖週四發版，隔天 (週五上午) 圖磚服務的建置下載當週的地圖、主題與高程，把縮放層級 7–14 全部先畫好放進新版本，再部署上線。建置失敗時，上一版照常服務。</li>
       <li>預暖：新版的圖磚網址都是新的，Cloudflare 的快取一開始是空的，第一個看到每一格的人都要等圖磚服務。所以部署之後，建置會經 Cloudflare 把新版縮放層級 7–12 全部、13–14 (整格同一個顏色的除外) 的 256 px 圖磚先讀一遍，把快取填起來。其他的 (512 px 與 15 以上) 不預暖，有人讀到時才進快取。</li>
       <li>樣式：預設、<code>clean</code> (沒有地形陰影與地表覆蓋，適合列印)、<code>nolabels</code> (山峰、地名、山屋營地不寫字，給 3D 地圖另外疊字用)、<code>underlay</code> (再拿掉這些的符號)。每種都有 256 px 與 512 px (<code>@2x</code>) 兩種。<code>clean</code> 與 <code>nolabels</code> 只預先畫縮放層級 7–12，13 以上在第一次被讀到時才畫。</li>
-      <li>每週隨魯地圖更新一版，每版有自己的網址 (例如 <code>/20261126-9d7815ab/{z}/{x}/{y}.png</code>)，內容不會再變，可以一直快取；換週後舊版號的網址會回 404。目前版本由 <code>/tilejson</code> 告訴你 (快取 5 分鐘)；<code>/latest/…</code> 給不讀 tilejson 的軟體用，快取一天。</li>
-      <li>只有一個入口，沒有備援。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已經快取的圖磚照常顯示，其他的看不到。每週建置拿不到當週的地圖時，圖磚照常服務，只是停在上一版。</li>
+      <li>每週隨魯地圖更新一版，每版有自己的網址 (例如 <code>/&lt;版本&gt;/{z}/{x}/{y}.png</code>)，內容不會再變，可以一直快取；換週後舊版號的網址會回 404。目前版本由 <code>/tilejson</code> 告訴你 (快取 5 分鐘)；<code>/latest/…</code> 給不讀 tilejson 的軟體用，快取一天。</li>
+      <li>只有一個入口，沒有備援。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已經快取的圖磚照常顯示，其他的看不到。每週建置拿不到當週的地圖時，圖磚照常服務，只是停在上一版。線上圖磚不在狀態頁上。</li>
       <li>要給很多人看、需要不中斷，請自架 CDN 或快取，以 <code>tiles.rudymap.tw</code> 為來源；怎麼接見<a href="/developers#web-tiles">開發者整合</a>。</li>
     </ul>
 
@@ -196,11 +196,11 @@
           <tr>
             <td>鏡像站發版後還在同步</td>
             <td>舊版的站暫時不分，不影響下載。</td>
-            <td>續傳直接打原本轉到的那一站並帶 <code>If-Range</code>，不要重新經入口，以免接到另一站或另一週的檔。線上分段讀取 PMTiles 也一樣：問入口一次，之後的分段都直接讀轉到的那一站。</td>
+            <td>續傳直接打原本轉到的那一站並帶 <code>If-Range</code>，不要重新經入口，以免接到另一站或另一週的檔。線上分段讀取 PMTiles 也一樣：問入口一次，之後的分段都直接讀轉到的那一站。直接載入分流器上的樣式時，每次讀取都經分流器，分流器會盡量把同一個網頁用戶端固定在同一站。</td>
           </tr>
           <tr>
             <td>Cloudflare</td>
-            <td><code>rudymap.tw</code> 查不到；架在 Cloudflare 後面的鏡像站約 30 分鐘內被排除，其他站照常。上游 (Cloudflare R2) 也在 Cloudflare，那段期間鏡像站同步不到新檔，手上已有的檔照常分流。</td>
+            <td><code>rudymap.tw</code> 查不到；架在 Cloudflare 後面的鏡像站約 30 分鐘內被排除，其他站照常。上游 (Cloudflare R2) 也在 Cloudflare，那段期間從上游同步的鏡像站拿不到新檔，手上已有的檔照常分流。</td>
             <td>改連 <code>rudy.oslab.tw</code>，路徑不變。</td>
           </tr>
           <tr>
@@ -209,8 +209,8 @@
             <td>從先前存下的鏡像站清單 (<a href="/v1/sites"><code>/v1/sites</code></a>) 挑一站直接下載。</td>
           </tr>
           <tr>
-            <td>全部鏡像站都沒有某個檔</td>
-            <td>那個檔下載不到，分流器回錯誤 (5xx)。</td>
+            <td>沒有可用的鏡像站</td>
+            <td>這次請求沒有站可分 (有這個檔的站都測不到、還在同步或超過流量額度；網頁的請求還要是允許網頁讀取的站)，分流器回 502。</td>
             <td>保留手上已有的版本，稍後再試。</td>
           </tr>
           <tr>
@@ -224,8 +224,8 @@
 
     <h2 class="h5 mt-4">建議下游的退路順序</h2>
     <ol>
-      <li><code>rudymap.tw</code>：連不上 (DNS 查不到、連線失敗、逾時或 5xx) 才換下一個。</li>
-      <li><code>rudy.oslab.tw</code>：路徑不變，重試一次。</li>
+      <li><code>rudymap.tw</code>：連不上 (DNS 查不到、連線失敗、逾時) 或回 5xx 才換下一個。只看狀態碼即可，<code>HEAD</code> 也適用。</li>
+      <li><code>rudy.oslab.tw</code>：路徑不變，重試一次。兩個入口都回 502 時，多半是這次沒有可用的鏡像站 (見上表)，兩個入口轉到的是同一批站，請保留手上的版本稍後再試，不必往下一步。</li>
       <li>先前存下的鏡像站清單：平常下載成功時順便從兩個入口之一 (HTTPS) 讀一次 <a href="/v1/sites"><code>/v1/sites</code></a> 存起來，把它當成可以直接連的主機清單；兩個入口都連不上時，從中挑一站，用那一站每個檔的完整網址 (<code>Sources[].URL</code>，含各站的路徑前綴) 直接下載，不要只拿主機名稱接檔名。這樣做下載照常，只是那段期間沒有分流，也不會算進使用報告。</li>
     </ol>
     <p>轉址到鏡像站之後的失敗不必換入口：兩個入口轉到的是同一批鏡像站。下載與續傳的細節見<a href="/developers#app-download">開發者整合</a>。</p>
@@ -240,14 +240,14 @@
     </ol>
     <h3 class="h6 mt-3">要放的檔</h3>
     <p>路徑與分流器上的檔名相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 對應 <code>https://你的站/hgtmix.zip</code>。大多數檔在根目錄，每日版在 <code>drops/</code>。站台可以有路徑前綴，例如 <code>https://你的站/rudy/hgtmix.zip</code>。</p>
-    <p>每次發版附一份檔案清單，列出這一版每個檔的路徑與 MD5：台灣是根目錄的 <code>md5sum.txt</code>，每日版是 <code>drops/md5sum.txt</code>，其他地區是 <code>地區_md5sum.txt</code> (例如 <code>fujisan_md5sum.txt</code>)。上游不提供目錄清單，請照這份清單同步，放好後在檔案所在的目錄跑 <code>md5sum -c md5sum.txt</code> 驗證；清單本身也請同步到你的站。發版時清單最後才上傳，看到新清單時，上面的檔都已經到齊。各地區共用同一個檔名的主題 zip (<code>*_style.zip</code>) 目前會被後建置的地區覆蓋，可能跟先建置那一區的清單對不上 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/165">taiwan-topo#165</a>)。從 <code>data.rudymap.tw</code> 經 HTTPS 抓的 <code>.html</code> 會被它的 CDN 改寫 (連結改成 <code>https</code>)，<code>md5sum -c</code> 對不上這幾個檔是已知的，不用重抓。</p>
-    <p>分流器分流的檔列在 mirrors.yaml 的 <code>files</code> 與 <code>folders</code>，大多也在清單上；少數不再每週重建的舊檔 (例如 <code>extra/</code> 的地圖、<code>hgtmix.zip</code>、<code>hgt90.zip</code>、<code>drops/hgtmix.zip</code>、舊檔名的樣式 zip) 不在清單上，請照 mirrors.yaml 從你的同步來源另外放好。下面的 <code>mirror_doctor.py</code> 會逐一檢查分流器要的每個檔。</p>
-    <p>台灣以外的地區 (mirrors.yaml 的 <code>overseas</code>，約 110 個檔、14 GB) 照 <code>rudymap_regions.json</code> 列出，各地區有自己的建置時程，不跟每週發版一起更新。它們不在 <code>md5sum.txt</code>，而在各地區自己的 <code>&lt;地區&gt;_md5sum.txt</code>；少數較早建置的地區還沒有這份清單，請照 mirrors.yaml 同步。</p>
+    <p>每次發版附一份檔案清單，列出這一版每個檔的路徑與 MD5：台灣是根目錄的 <code>md5sum.txt</code>，每日版是 <code>drops/md5sum.txt</code>，其他地區是 <code>地區_md5sum.txt</code> (例如 <code>fujisan_md5sum.txt</code>)。上游不提供目錄清單，請照這份清單同步，放好後在檔案所在的目錄跑 <code>md5sum -c md5sum.txt</code> 驗證；清單本身也請同步到你的站。發版時清單最後才上傳，看到新清單時，上面的檔都已經到齊。根目錄的 9 個主題 zip (<code>MOI_OSM_Taiwan_TOPO_Rudy_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Rudy_hs_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Rudy_locus_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Lite_style.zip</code>、<code>MOI_OSM_twmap_style.zip</code>、<code>MOI_OSM_bn_style.zip</code>、<code>MOI_OSM_dn_style.zip</code>、<code>MOI_OSM_tn_style.zip</code>、<code>MOI_OSM_extra_style.zip</code>) 各地區共用，只由台灣發版放，以根目錄的 <code>md5sum.txt</code> 為準 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/165">taiwan-topo#165</a>)。較早建置的地區清單 (<code>地區_md5sum.txt</code>) 還列著它們，MD5 跟根目錄的不同，該地區重建前這幾行可以略過。每日版 <code>drops/</code> 裡同名的主題 zip 是另一份，照 <code>drops/md5sum.txt</code> 驗證。從上游經 HTTPS 抓的 <code>.html</code> 會被改寫 (連結改成 <code>https</code>)，<code>md5sum -c</code> 對不上這幾個檔是已知的，不用重抓。</p>
+    <p>分流器分流的檔列在 mirrors.yaml 的 <code>files</code> 與 <code>folders</code>，大多也在清單上；少數不再每週重建的舊檔 (例如 <code>extra/</code> 的地圖、<code>hgtmix.zip</code>、<code>hgt90.zip</code>、<code>drops/hgtmix.zip</code>、舊檔名的樣式 zip) 不在清單上，請照 mirrors.yaml 從你的同步來源另外放好。<code>hgtmix.zip</code>、<code>hgt90.zip</code> 的內容跟清單上的 <code>taiwan_hgtmix.zip</code>、<code>taiwan_hgt90.zip</code> 相同，可以用那兩行驗證。下面的 <code>mirror_doctor.py</code> 會逐一檢查分流器要的每個檔。</p>
+    <p>台灣以外的地區 (mirrors.yaml 的 <code>overseas</code>，約 110 個檔、14 GB) 照 <code>rudymap_regions.json</code> 列出，各地區有自己的建置時程，不跟每週發版一起更新。它們不在 <code>md5sum.txt</code>，而在各地區自己的 <code>&lt;地區&gt;_md5sum.txt</code>。各地區的清單列的檔 (Garmin、Locus 等格式) 比分流器分流的多，只想分擔下載量的站，放 mirrors.yaml 列的檔就好。</p>
     <p>資料夾 <code>rudymap_pmtiles_style/</code> 是向量版 PMTiles 的樣式、圖示與字形，網頁經分流器讀取 (約 220 個檔、17 MB，每週隨發版更新)，裡面每個檔都列在 <code>md5sum.txt</code>。分流器只檢查它的 <code>rudymap_pmtiles_style/files.json</code>，以這個檔判斷你的站有沒有這個資料夾、是不是最新版，所以同步時這個檔請最後才放。清單上沒有的舊檔不必刪：上面那幾個舊檔不在清單上；某一週的清單如果沒有 <code>rudymap_pmtiles_style/</code> (那一週沒發資料夾)，也請保留上一版。</p>
     <h3 class="h6 mt-3">伺服器要求</h3>
     <ul>
-      <li>HTTPS，支援 <code>HEAD</code> 與 <code>Range</code> (回 206)，並回強 <code>ETag</code>。</li>
-      <li><code>Last-Modified</code> 是來源檔的修改時間。用物件儲存 (S3 等) 時，<code>Last-Modified</code> 會變成上傳時間，請用會寫入 <code>x-amz-meta-mtime</code> 的工具 (例如 rclone) 同步。分流器靠它判斷哪一站還在同步舊版。</li>
+      <li>HTTPS，支援 <code>HEAD</code> 與 <code>Range</code> (回 206)，並回強 <code>ETag</code>。分流器的健康檢查不檢查 <code>Range</code> 與 <code>ETag</code>，由下面的 <code>mirror_doctor.py</code> 檢查，加入前請先跑過。</li>
+      <li><code>Last-Modified</code> 要等於來源檔的修改時間，比其他站新也不行，上傳時間不算。分流器以各站中最新的時間為準，比它舊的站先不分，所以一站記成上傳時間，其他站就會全部被排除。用物件儲存 (S3 等) 時，<code>Last-Modified</code> 會變成上傳時間，請用會寫入 <code>x-amz-meta-mtime</code> 的工具 (例如 rclone)，從保有原始修改時間的來源同步；這個來源由魯地圖作者在加入時指定。</li>
       <li>允許網頁讀取：<code>HEAD</code>、<code>GET</code> 回 <code>Access-Control-Allow-Origin: *</code>；預檢 (<code>OPTIONS</code>) 回 2xx，允許 <code>Range</code> 與 <code>If-Range</code>，並公開 <code>Content-Length</code>、<code>Content-Range</code>、<code>Accept-Ranges</code>、<code>ETag</code>。網頁經分流器轉址後送出的 <code>Origin</code> 是 <code>null</code>，所以只能用 <code>*</code>。沒開的站照樣分到應用程式的下載，只是分不到網頁的。</li>
     </ul>
     <p>nginx 的設定範例 (kcwu 提供)，加在 <code>server { ... }</code> 裡：</p>
@@ -274,7 +274,7 @@ if ($request_method = OPTIONS) {
 }</code></pre>
     <h3 class="h6 mt-3">分流器怎麼對鏡像站做健康檢查</h3>
     <ul>
-      <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 的檔，3 秒後再試一次，兩次都失敗才算這個檔測不到，這個檔先不分到你的站。同一站重試又失敗累積 3 次後，就當這一站停了，這一輪其餘的檔不再重試。</li>
+      <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 的檔，3 秒後再試一次，兩次都失敗才算這個檔測不到，這個檔先不分到你的站。同一站重試失敗累積 3 次後，這一輪其餘的檔仍各測一次，但不再重試；連續 3 個檔完全沒有回應 (逾時、連不上) 時，這一輪其餘的檔直接算測不到。</li>
       <li>某個檔的修改時間比其他站舊 (發版後還在同步)，這個檔也先不分到你的站，追上後自動恢復。</li>
       <li>各站目前的狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>；全部的檔都測得到是正常，部分測不到是部分故障。</li>
     </ul>
