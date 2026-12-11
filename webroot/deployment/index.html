@@ -31,6 +31,7 @@
           <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
             <li class="nav-item"><a class="nav-link active" aria-current="page" href="/deployment">部署架構</a></li>
             <li class="nav-item"><a class="nav-link" href="/developers">開發者整合</a></li>
+            <li class="nav-item"><a class="nav-link" href="/mirrors">架設鏡像站</a></li>
             <li class="nav-item"><a class="nav-link" href="/faq">常見問題</a></li>
           </ul>
         </div>
@@ -133,7 +134,7 @@
         <text x="411" y="305" class="sub" text-anchor="middle" font-size="12" fill="#6c757d">預暖</text>
         </g>
       </svg>
-      <figcaption class="text-muted small">魯地圖發版時把檔案寫入上游，各鏡像站再各自從魯地圖作者指定的來源同步，所以發版後有先有後 (見<a href="#sync">同步</a>)。Mapsforge 與 PMTiles 地圖檔 (整個下載，或線上分段讀取 PMTiles) 都經入口轉址 (302)，檔案直接從鏡像站送出，不經過分流器。PNG 圖磚另由 tiles.rudymap.tw 提供：Cloudflare 快取沒有的圖磚才問後面的圖磚服務；每週建置時先畫好常用的縮放層級並預暖快取，見<a href="#tiles">線上圖磚</a>。</figcaption>
+      <figcaption class="text-muted small">地圖檔 (整個下載，或線上分段讀取 PMTiles) 經入口轉址 (302)，由鏡像站直接送出；PNG 圖磚不經分流器，見<a href="#tiles">線上圖磚</a>。</figcaption>
     </figure>
 
     <h2 class="h5 mt-4">兩個入口</h2>
@@ -143,16 +144,10 @@
       <li>兩個入口跑的是同一份程式，也在同一個雲端平台上：程式的錯誤或雲端平台的故障，兩個入口會一起受影響 (見下方失效模式)。</li>
     </ul>
 
-    <h2 class="h5 mt-4">鏡像站</h2>
+    <h2 class="h5 mt-4" id="mirrors">鏡像站</h2>
     <ul>
-      <li>鏡像站由志工架設，分散在不同的主機與網路業者。名單與各站權重在 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>，目前狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>。想架站的話見<a href="#mirrors">架設鏡像站</a>。</li>
-    </ul>
-
-    <h3 class="h6 mt-3" id="sync">同步</h3>
-    <ul>
-      <li>魯地圖每次發版 (每週一次，<code>drops/</code> 底下的檔每天更新) 把檔案寫入上游：Cloudflare R2 上的一份。</li>
-      <li>新加入的鏡像站用唯讀金鑰經 S3 API 從上游同步 (見<a href="#mirror-sync">怎麼同步</a>)；較早加入的站從各自原有的來源同步。什麼時候同步，由各站自行安排，所以發版後各站有先有後。</li>
-      <li>某個檔還沒同步到新版的站，那個檔暫時不分到它，追上後自動恢復 (見<a href="#pick">分流器怎麼挑站</a>)。</li>
+      <li>鏡像站由志工架設，分散在不同的主機與網路業者。名單與各站權重在 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>，目前狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>。想架站的話見<a href="/mirrors">架設鏡像站</a>。</li>
+      <li>魯地圖每次發版 (每週一次，<code>drops/</code> 底下的檔每天更新) 把檔案寫入上游：Cloudflare R2 上的一份。各站從魯地圖作者指定的來源同步，時間由各站自行安排，所以發版後各站有先有後；還沒同步到新版的檔暫時不分到那站 (見<a href="#pick">分流器怎麼挑站</a>)。</li>
       <li>狀態頁也列出上游「Cloudflare R2 來源」。分流器同樣每 30 分鐘檢查它，但不會把下載轉到它。</li>
     </ul>
 
@@ -173,11 +168,10 @@
       <li>預暖：新版的圖磚網址都是新的，Cloudflare 的快取一開始是空的，第一個看到每一格的人都要等圖磚服務。所以部署之後，建置會經 Cloudflare 把新版縮放層級 7–12 全部、13–14 (整格同一個顏色的除外) 的 256 px 圖磚先讀一遍，把快取填起來。其他的 (512 px 與 15 以上) 不預暖，有人讀到時才進快取。</li>
       <li>樣式：預設、<code>clean</code> (沒有地形陰影與地表覆蓋，適合列印)、<code>nolabels</code> (山峰、地名、山屋營地不寫字，給 3D 地圖另外疊字用)、<code>underlay</code> (再拿掉這些的符號)。每種都有 256 px 與 512 px (<code>@2x</code>) 兩種。<code>clean</code> 與 <code>nolabels</code> 只預先畫縮放層級 7–12，13 以上在第一次被讀到時才畫。</li>
       <li>每週隨魯地圖更新一版，每版有自己的網址 (例如 <code>/&lt;版本&gt;/{z}/{x}/{y}.png</code>)，內容不會再變，可以一直快取；換週後舊版號的網址會回 404。目前版本由 <code>/tilejson</code> 告訴你 (快取 5 分鐘)；<code>/latest/…</code> 給不讀 tilejson 的軟體用，快取一天。</li>
-      <li>只有一個入口，沒有備援。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已經快取的圖磚照常顯示，其他的看不到。每週建置拿不到當週的地圖時，圖磚照常服務，只是停在上一版。線上圖磚不在狀態頁上。</li>
-      <li>要給很多人看、需要不中斷，請自架 CDN 或快取，以 <code>tiles.rudymap.tw</code> 為來源；怎麼接見<a href="/developers#web-tiles">開發者整合</a>。</li>
+      <li>只有一個入口，沒有備援，也不在狀態頁上；故障時的影響見<a href="#failures">失效模式</a>。</li>
     </ul>
 
-    <h2 class="h5 mt-4">失效模式</h2>
+    <h2 class="h5 mt-4" id="failures">失效模式</h2>
     <div class="table-responsive">
       <table class="table table-sm align-top">
         <thead>
@@ -216,7 +210,7 @@
           <tr>
             <td>線上圖磚 <code>tiles.rudymap.tw</code></td>
             <td>沒有備援入口。Cloudflare 故障時看不到；圖磚服務本身故障時，Cloudflare 已快取的圖磚照常，其他的看不到。</td>
-            <td>要給很多人看、需要不中斷的網站或服務，請自架 CDN 或快取，以 tiles.rudymap.tw 為來源，停的期間快取裡已有的圖磚照常顯示；在山上用的應用程式請改用離線地圖。</td>
+            <td>要給很多人看、需要不中斷的網站或服務，請自架 CDN 或快取，以 tiles.rudymap.tw 為來源 (怎麼接見<a href="/developers#web-tiles">開發者整合</a>)，停的期間快取裡已有的圖磚照常顯示；在山上用的應用程式請改用離線地圖。</td>
           </tr>
         </tbody>
       </table>
@@ -229,85 +223,6 @@
       <li>先前存下的鏡像站清單：平常下載成功時順便從兩個入口之一 (HTTPS) 讀一次 <a href="/v1/sites"><code>/v1/sites</code></a> 存起來，把它當成可以直接連的主機清單；兩個入口都連不上時，從中挑一站，用那一站每個檔的完整網址 (<code>Sources[].URL</code>，含各站的路徑前綴) 直接下載，不要只拿主機名稱接檔名。這樣做下載照常，只是那段期間沒有分流，也不會算進使用報告。</li>
     </ol>
     <p>轉址到鏡像站之後的失敗不必換入口：兩個入口轉到的是同一批鏡像站。下載與續傳的細節見<a href="/developers#app-download">開發者整合</a>。</p>
-
-    <h2 class="h5 mt-4" id="mirrors">架設鏡像站</h2>
-    <p>歡迎架設鏡像站，一起分擔下載。</p>
-    <h3 class="h6 mt-3">怎麼加入</h3>
-    <ol>
-      <li>到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上站台網址、email (私下寄金鑰，以及站台有狀況時聯絡)、想同步哪些檔 (只有台灣，或全部地區)，以及流量有沒有限制。</li>
-      <li>由魯地圖作者決定是否加入。確定後，我們寄上游的唯讀金鑰到你在 issue 留的 email，不會貼在 issue 裡；照下面的<a href="#mirror-sync">怎麼同步</a>設定。</li>
-      <li>確定後我們把站台加進分流器的設定 (<a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>)，通過下面的檢查後開始分到下載。</li>
-    </ol>
-    <h3 class="h6 mt-3" id="mirror-sync">怎麼同步</h3>
-    <ul>
-      <li>用唯讀金鑰經 S3 API 從上游 (Cloudflare R2) 同步貯體 <code>rudymap-data</code> 的 <code>share-mapdata/</code>。端點與金鑰在加入時提供。</li>
-      <li>不接受從公開網址 (<code>data.rudymap.tw</code>) 同步：那裡的 <code>Last-Modified</code> 是上傳時間，比其他站新，分流器會因此把其他站都排除 (見<a href="#mirror-server">伺服器要求</a>)。</li>
-      <li>用 rclone 時，remote 設 <code>type = s3</code>、<code>provider = Cloudflare</code>、<code>no_check_bucket = true</code>，不要加 <code>--use-server-modtime</code>。rclone 會讀上游每個檔記著的原始修改時間 (<code>x-amz-meta-mtime</code>)，照它寫到你的站；加了這個參數就會改用上傳時間。</li>
-      <li>清單最後才放。發版上傳要兩個多小時，這段時間上游新舊混在一起。先把清單 (各層的 <code>md5sum.txt</code>、各地區的 <code>地區_md5sum.txt</code>、<code>rudymap_regions.json</code>、<code>rudymap_pmtiles_style/files.json</code>) 另存，再同步其他檔，最後放另存的那份。這樣你的站上看到新清單時，上面的檔都已經到齊。發版途中同步的那一輪，另存的可能還是上一版的清單，有幾個檔已經是新版，<code>md5sum -c</code> 會對不上；等上游完成這次發版，再同步一次就一致。<code>md5sum.txt</code> 列著樣式資料夾的檔，所以放在 <code>files.json</code> 之後，跟上游上傳的順序一樣。</li>
-    </ul>
-    <p>rclone 的範例 (<code>r2:</code> 是上游、<code>mirror:</code> 是你的站)：</p>
-    <pre><code>src=r2:rudymap-data/share-mapdata; dst=mirror:你的路徑; tmp=$(mktemp -d)
-lists=(--filter '+ *md5sum.txt' --filter '+ /rudymap_regions.json' --filter '+ /rudymap_pmtiles_style/files.json' --filter '- **')
-files=(--filter '- *md5sum.txt' --filter '- /rudymap_regions.json' --filter '- /rudymap_pmtiles_style/files.json')
-rest=(--filter '+ /rudymap_regions.json' --filter '+ /rudymap_pmtiles_style/files.json' --filter '- **')
-md5s=(--filter '+ *md5sum.txt' --filter '- **')
-rclone copy "${lists[@]}" "$src" "$tmp" &amp;&amp;   # 1. 先另存清單
-rclone sync "${files[@]}" "$src" "$dst" &amp;&amp;   # 2. 其他檔
-rclone sync "${rest[@]}" "$tmp" "$dst" &amp;&amp;    # 3. 清單，md5sum 以外
-rclone sync "${md5s[@]}" "$tmp" "$dst"        # 4. 最後放 md5sum</code></pre>
-    <p>只想分擔下載量的站，可以只放 mirrors.yaml 列的檔 (見下面)，清單一樣最後放。</p>
-    <h3 class="h6 mt-3">要放的檔</h3>
-    <p>路徑與分流器上的檔名相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 對應 <code>https://你的站/hgtmix.zip</code>。大多數檔在根目錄，每日版在 <code>drops/</code>。站台可以有路徑前綴，例如 <code>https://你的站/rudy/hgtmix.zip</code>。</p>
-    <p>每次發版附一份檔案清單，列出這一版每個檔的路徑與 MD5：台灣是根目錄的 <code>md5sum.txt</code>，每日版是 <code>drops/md5sum.txt</code>，其他地區是 <code>地區_md5sum.txt</code> (例如 <code>fujisan_md5sum.txt</code>)。放好後在檔案所在的目錄跑 <code>md5sum -c md5sum.txt</code> 驗證；清單本身也請同步到你的站。發版時清單最後才上傳，看到新清單時，上面的檔都已經到齊。根目錄的 9 個主題 zip (<code>MOI_OSM_Taiwan_TOPO_Rudy_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Rudy_hs_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Rudy_locus_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Lite_style.zip</code>、<code>MOI_OSM_twmap_style.zip</code>、<code>MOI_OSM_bn_style.zip</code>、<code>MOI_OSM_dn_style.zip</code>、<code>MOI_OSM_tn_style.zip</code>、<code>MOI_OSM_extra_style.zip</code>) 各地區共用，只由台灣發版放，以根目錄的 <code>md5sum.txt</code> 為準 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/165">taiwan-topo#165</a>)。較早建置的地區清單 (<code>地區_md5sum.txt</code>) 還列著它們，MD5 跟根目錄的不同，該地區重建前這幾行可以略過。每日版 <code>drops/</code> 裡同名的主題 zip 是另一份，照 <code>drops/md5sum.txt</code> 驗證。</p>
-    <p>分流器分流的檔列在 mirrors.yaml 的 <code>files</code> 與 <code>folders</code>，大多也在清單上；少數不再每週重建的舊檔 (例如 <code>extra/</code> 的地圖、<code>hgtmix.zip</code>、<code>hgt90.zip</code>、<code>drops/hgtmix.zip</code>、舊檔名的樣式 zip) 不在清單上；同步整個 <code>share-mapdata/</code> 時會一起帶到，只放部分檔的站請照 mirrors.yaml 另外放好。<code>hgtmix.zip</code>、<code>hgt90.zip</code> 的內容跟清單上的 <code>taiwan_hgtmix.zip</code>、<code>taiwan_hgt90.zip</code> 相同，可以用那兩行驗證。下面的 <code>mirror_doctor.py</code> 會逐一檢查分流器要的每個檔。</p>
-    <p>台灣以外的地區 (mirrors.yaml 的 <code>overseas</code>，約 110 個檔、14 GB) 照 <code>rudymap_regions.json</code> 列出，各地區有自己的建置時程，不跟每週發版一起更新。它們不在 <code>md5sum.txt</code>，而在各地區自己的 <code>&lt;地區&gt;_md5sum.txt</code>。各地區的清單列的檔 (Garmin、Locus 等格式) 比分流器分流的多，只想分擔下載量的站，放 mirrors.yaml 列的檔就好。</p>
-    <p>資料夾 <code>rudymap_pmtiles_style/</code> 是向量版 PMTiles 的樣式、圖示與字形，網頁經分流器讀取 (約 220 個檔、17 MB，每週隨發版更新)，裡面每個檔都列在 <code>md5sum.txt</code>。分流器只檢查它的 <code>rudymap_pmtiles_style/files.json</code>，以這個檔判斷你的站有沒有這個資料夾、是不是最新版，所以同步時這個檔請最後才放。照清單放檔的站，清單上沒有的舊檔不必刪：上面那幾個舊檔不在清單上；某一週的清單如果沒有 <code>rudymap_pmtiles_style/</code> (那一週沒發資料夾)，也請保留上一版。照上面同步整個 <code>share-mapdata/</code> 的站跟著上游就好，上游會保留上一版。</p>
-    <h3 class="h6 mt-3" id="mirror-server">伺服器要求</h3>
-    <ul>
-      <li>HTTPS，支援 <code>HEAD</code> 與 <code>Range</code> (回 206)，並回強 <code>ETag</code>。分流器的健康檢查不檢查 <code>Range</code> 與 <code>ETag</code>，由下面的 <code>mirror_doctor.py</code> 檢查，加入前請先跑過。</li>
-      <li><code>Last-Modified</code> 要等於來源檔的修改時間，比其他站新也不行，上傳時間不算。分流器以各站中最新的時間為準，比它舊的站先不分，所以一站記成上傳時間，其他站就會全部被排除。用物件儲存 (S3 等) 時，<code>Last-Modified</code> 會變成上傳時間，請照上面的<a href="#mirror-sync">怎麼同步</a>，用 rclone 經 S3 API 從上游同步，它會寫入 <code>x-amz-meta-mtime</code>。分流器讀的是你的站對外的回應：<code>x-amz-meta-mtime</code> 優先，沒有才看 <code>Last-Modified</code>。站前面有 CDN 時，請確認它轉送 <code>x-amz-meta-mtime</code>：對你的站的公開網址跑 <code>curl -sI</code>，回應要帶 <code>x-amz-meta-mtime</code>，或 <code>Last-Modified</code> 本身就是來源檔的修改時間。</li>
-      <li>允許網頁讀取：<code>HEAD</code>、<code>GET</code> 回 <code>Access-Control-Allow-Origin: *</code>；預檢 (<code>OPTIONS</code>) 回 2xx，允許 <code>Range</code> 與 <code>If-Range</code>，並公開 <code>Content-Length</code>、<code>Content-Range</code>、<code>Accept-Ranges</code>、<code>ETag</code>。網頁經分流器轉址後送出的 <code>Origin</code> 是 <code>null</code>，所以只能用 <code>*</code>。沒開的站照樣分到應用程式的下載，只是分不到網頁的。</li>
-    </ul>
-    <p>nginx 的設定範例 (kcwu 提供)，加在 <code>server { ... }</code> 裡：</p>
-    <pre><code>add_header Access-Control-Allow-Origin "*" always;
-add_header Access-Control-Allow-Methods "GET, HEAD, OPTIONS" always;
-add_header Access-Control-Allow-Headers "Range, If-Range, If-None-Match, If-Modified-Since" always;
-add_header Access-Control-Expose-Headers "Content-Length, Content-Range, Accept-Ranges, ETag" always;
-add_header Access-Control-Max-Age 86400 always;
-if ($request_method = OPTIONS) {
-    return 204;
-}</code></pre>
-    <p>某個 <code>location</code> 裡有自己的 <code>add_header</code> 時，不會繼承 <code>server</code> 層的這幾行，要在那個 <code>location</code> 裡再寫一次。</p>
-    <p>建議 (非必要)：<code>rudymap_pmtiles_style/</code> 裡的字形 (<code>.pbf</code>) 與 <code>.json</code> 開 gzip，傳輸量約少三到四成。只壓這個資料夾，<code>.zip</code>、<code>.pmtiles</code> 不要壓，否則大小與 <code>ETag</code> 會對不上。nginx 預設把 <code>.pbf</code> 當成 <code>application/octet-stream</code>，要另外指定類型：</p>
-    <pre><code>location /rudymap_pmtiles_style/ {
-    types {
-        application/json json;
-        application/x-protobuf pbf;
-        image/png png;
-        text/plain txt;
-    }
-    gzip on;
-    gzip_types application/json application/x-protobuf;
-    # 上面的 add_header 幾行也要在這裡再寫一次
-}</code></pre>
-    <h3 class="h6 mt-3">分流器怎麼對鏡像站做健康檢查</h3>
-    <ul>
-      <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 的檔，3 秒後再試一次，兩次都失敗才算這個檔測不到，這個檔先不分到你的站。同一站重試失敗累積 3 次後，這一輪其餘的檔仍各測一次，但不再重試；連續 3 個檔完全沒有回應 (逾時、連不上) 時，這一輪其餘的檔直接算測不到。</li>
-      <li>某個檔的修改時間比其他站舊 (發版後還在同步)，這個檔也先不分到你的站，追上後自動恢復。</li>
-      <li>各站目前的狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>；全部的檔都測得到是正常，部分測不到是部分故障。</li>
-    </ul>
-    <h3 class="h6 mt-3">自我檢查</h3>
-    <p>用 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/tools/mirror_doctor.py">mirror_doctor.py</a> 照健康檢查的方式檢查你的站：它從分流器取得要分流的檔案清單，逐一檢查有沒有這個檔、大小與修改時間是否跟上其他站、ETag、Range 與網頁讀取；資料夾則照你站上的 <code>md5sum.txt</code>，下載裡面每個檔比對 MD5。加 <code>--release</code> 會另外檢查 <code>md5sum.txt</code> 列出的其他每個檔在不在 (不比對 MD5，請在你的站上跑 <code>md5sum -c</code>)。最後列出失敗的檔，相同的警告合併成一行 (加 <code>--verbose</code> 看每個檔)。只需要 <code>python3</code>，不用另外安裝套件。</p>
-    <pre><code>curl -s https://raw.githubusercontent.com/outdoorsafetylab/rudy-balancer/master/tools/mirror_doctor.py \
-  | python3 - https://你的站</code></pre>
-    <p>站台有路徑前綴就一起寫上，例如 <code>https://你的站/rudy</code>。全部通過時結束碼是 0，可以放進自己的排程。手動檢查單一個檔：</p>
-    <pre><code>F=https://你的站/hgtmix.zip
-curl -sIL "$F"                         # 200，有 Last-Modified、ETag、Accept-Ranges: bytes
-curl -sIL -H 'Range: bytes=0-99' "$F"   # 206
-curl -sIL -H 'Origin: null' "$F"        # access-control-allow-origin: *
-curl -si -X OPTIONS -H 'Origin: null' \
-  -H 'Access-Control-Request-Method: GET' \
-  -H 'Access-Control-Request-Headers: range' "$F"   # 2xx，allow-headers 含 range</code></pre>
 
     <h2 class="h5 mt-4">狀態與報告</h2>
     <ul>

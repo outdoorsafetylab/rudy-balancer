@@ -348,7 +348,7 @@ def files(timeout):
     raise SystemExit("讀不到分流器的檔案清單 (%s)" % last)
 
 
-GUIDE = "https://rudymap.tw/deployment#mirrors"
+GUIDE = "https://rudymap.tw/mirrors"
 LIST_UP_TO = 5  # a warning shared by more files than this shows a count, not the names
 
 

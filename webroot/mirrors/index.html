@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/app/favicon.png">
+  <title>架設鏡像站 - 魯地圖分流器</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+    crossorigin="anonymous"></script>
+  <link href="/app/app.css?v=4" rel="stylesheet">
+  <!-- What this page says about the health check and what a mirror must serve
+       must match what the balancer does: update it in the same change as the
+       health check, config/mirrors.yaml's layout or tools/mirror_doctor.py. -->
+</head>
+
+<body class="bg-light">
+  <header>
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #3a4280;">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/app">魯地圖分流器</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+          aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarCollapse">
+          <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="/deployment">部署架構</a></li>
+            <li class="nav-item"><a class="nav-link" href="/developers">開發者整合</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="/mirrors">架設鏡像站</a></li>
+            <li class="nav-item"><a class="nav-link" href="/faq">常見問題</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main class="container my-4 doc">
+    <h1 class="h3">架設鏡像站</h1>
+    <p>歡迎架設鏡像站，一起分擔下載。分流器把每一次下載轉到其中一站，檔案由鏡像站直接送出 (見<a href="/deployment">部署架構</a>)。</p>
+    <h2 class="h5 mt-4" id="join">怎麼加入</h2>
+    <ol>
+      <li>到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上站台網址、email (私下寄金鑰，以及站台有狀況時聯絡)、想同步哪些檔 (只有台灣，或全部地區)，以及流量有沒有限制。</li>
+      <li>由魯地圖作者決定是否加入。確定後，我們寄上游的唯讀金鑰到你在 issue 留的 email，不會貼在 issue 裡；照<a href="#sync">怎麼同步</a>設定。</li>
+      <li>確定後我們把站台加進分流器的設定 (<a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>)，通過下面的檢查後開始分到下載。</li>
+    </ol>
+    <h2 class="h5 mt-4" id="sync">怎麼同步</h2>
+    <ul>
+      <li>用唯讀金鑰經 S3 API 從上游 (Cloudflare R2) 同步貯體 <code>rudymap-data</code> 的 <code>share-mapdata/</code>。端點與金鑰在加入時提供。</li>
+      <li>不接受從公開網址 (<code>data.rudymap.tw</code>) 同步：那裡的 <code>Last-Modified</code> 是上傳時間，比其他站新，分流器會因此把其他站都排除 (見<a href="#server">伺服器要求</a>)。</li>
+      <li>用 rclone 時，remote 設 <code>type = s3</code>、<code>provider = Cloudflare</code>、<code>no_check_bucket = true</code>，不要加 <code>--use-server-modtime</code>。rclone 會讀上游每個檔記著的原始修改時間 (<code>x-amz-meta-mtime</code>)，照它寫到你的站；加了這個參數就會改用上傳時間。</li>
+      <li>清單最後才放。發版上傳要兩個多小時，這段時間上游新舊混在一起。先把清單 (各層的 <code>md5sum.txt</code>、各地區的 <code>地區_md5sum.txt</code>、<code>rudymap_regions.json</code>、<code>rudymap_pmtiles_style/files.json</code>) 另存，再同步其他檔，最後放另存的那份。這樣你的站上看到新清單時，上面的檔都已經到齊。發版途中同步的那一輪，另存的可能還是上一版的清單，有幾個檔已經是新版，<code>md5sum -c</code> 會對不上；等上游完成這次發版，再同步一次就一致。<code>md5sum.txt</code> 列著樣式資料夾的檔，所以放在 <code>files.json</code> 之後，跟上游上傳的順序一樣。</li>
+    </ul>
+    <p>rclone 的範例 (<code>r2:</code> 是上游、<code>mirror:</code> 是你的站)：</p>
+    <pre><code>src=r2:rudymap-data/share-mapdata; dst=mirror:你的路徑; tmp=$(mktemp -d)
+lists=(--filter '+ *md5sum.txt' --filter '+ /rudymap_regions.json' --filter '+ /rudymap_pmtiles_style/files.json' --filter '- **')
+files=(--filter '- *md5sum.txt' --filter '- /rudymap_regions.json' --filter '- /rudymap_pmtiles_style/files.json')
+rest=(--filter '+ /rudymap_regions.json' --filter '+ /rudymap_pmtiles_style/files.json' --filter '- **')
+md5s=(--filter '+ *md5sum.txt' --filter '- **')
+rclone copy "${lists[@]}" "$src" "$tmp" &amp;&amp;   # 1. 先另存清單
+rclone sync "${files[@]}" "$src" "$dst" &amp;&amp;   # 2. 其他檔
+rclone sync "${rest[@]}" "$tmp" "$dst" &amp;&amp;    # 3. 清單，md5sum 以外
+rclone sync "${md5s[@]}" "$tmp" "$dst"        # 4. 最後放 md5sum</code></pre>
+    <p>只想分擔下載量的站，可以只放 mirrors.yaml 列的檔 (見<a href="#files">要放的檔</a>)，清單一樣最後放。</p>
+    <h2 class="h5 mt-4" id="files">要放的檔</h2>
+    <p>路徑與分流器上的檔名相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 對應 <code>https://你的站/hgtmix.zip</code>。大多數檔在根目錄，每日版在 <code>drops/</code>。站台可以有路徑前綴，例如 <code>https://你的站/rudy/hgtmix.zip</code>。</p>
+    <p>每次發版附一份檔案清單，列出這一版每個檔的路徑與 MD5：台灣是根目錄的 <code>md5sum.txt</code>，每日版是 <code>drops/md5sum.txt</code>，其他地區是 <code>地區_md5sum.txt</code> (例如 <code>fujisan_md5sum.txt</code>)。放好後在檔案所在的目錄跑 <code>md5sum -c md5sum.txt</code> 驗證；清單本身也請同步到你的站。發版時清單最後才上傳，看到新清單時，上面的檔都已經到齊。</p>
+    <p>分流器分流的檔列在 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a> 的 <code>files</code>、<code>folders</code> 與 <code>overseas</code>。同步整個 <code>share-mapdata/</code> 的站跟著上游就好；只想分擔下載量的站，放 mirrors.yaml 列的檔就好。不論哪一種，下面的 <code>mirror_doctor.py</code> 會逐一檢查分流器要的每個檔。</p>
+    <details class="mb-2">
+      <summary>清單的例外：共用的主題 zip、不在清單上的舊檔、海外地區、樣式資料夾</summary>
+      <p class="mt-2">根目錄的 9 個主題 zip (<code>MOI_OSM_Taiwan_TOPO_Rudy_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Rudy_hs_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Rudy_locus_style.zip</code>、<code>MOI_OSM_Taiwan_TOPO_Lite_style.zip</code>、<code>MOI_OSM_twmap_style.zip</code>、<code>MOI_OSM_bn_style.zip</code>、<code>MOI_OSM_dn_style.zip</code>、<code>MOI_OSM_tn_style.zip</code>、<code>MOI_OSM_extra_style.zip</code>) 各地區共用，只由台灣發版放，以根目錄的 <code>md5sum.txt</code> 為準 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/165">taiwan-topo#165</a>)。較早建置的地區清單 (<code>地區_md5sum.txt</code>) 還列著它們，MD5 跟根目錄的不同，該地區重建前這幾行可以略過。每日版 <code>drops/</code> 裡同名的主題 zip 是另一份，照 <code>drops/md5sum.txt</code> 驗證。</p>
+      <p class="mt-2">mirrors.yaml 的 <code>files</code> 與 <code>folders</code> 大多也在清單上，只有少數不再每週重建的舊檔 (例如 <code>extra/</code> 的地圖、<code>hgtmix.zip</code>、<code>hgt90.zip</code>、<code>drops/hgtmix.zip</code>、舊檔名的樣式 zip) 不在清單上；同步整個 <code>share-mapdata/</code> 時會一起帶到，只放部分檔的站請照 mirrors.yaml 另外放好。<code>hgtmix.zip</code>、<code>hgt90.zip</code> 的內容跟清單上的 <code>taiwan_hgtmix.zip</code>、<code>taiwan_hgt90.zip</code> 相同，可以用那兩行驗證。</p>
+      <p class="mt-2">台灣以外的地區 (mirrors.yaml 的 <code>overseas</code>，約 110 個檔、14 GB) 照 <code>rudymap_regions.json</code> 列出，各地區有自己的建置時程，不跟每週發版一起更新。它們不在 <code>md5sum.txt</code>，而在各地區自己的 <code>&lt;地區&gt;_md5sum.txt</code>。各地區的清單列的檔 (Garmin、Locus 等格式) 比分流器分流的多。</p>
+      <p class="mt-2">資料夾 <code>rudymap_pmtiles_style/</code> 是向量版 PMTiles 的樣式、圖示與字形，網頁經分流器讀取 (約 220 個檔、17 MB，每週隨發版更新)，裡面每個檔都列在 <code>md5sum.txt</code>。分流器只檢查它的 <code>rudymap_pmtiles_style/files.json</code>，以這個檔判斷你的站有沒有這個資料夾、是不是最新版，所以同步時這個檔請最後才放。照清單放檔的站，清單上沒有的舊檔不必刪：上面那幾個舊檔不在清單上；某一週的清單如果沒有 <code>rudymap_pmtiles_style/</code> (那一週沒發資料夾)，也請保留上一版。照上面同步整個 <code>share-mapdata/</code> 的站跟著上游就好，上游會保留上一版。</p>
+    </details>
+    <h2 class="h5 mt-4" id="server">伺服器要求</h2>
+    <ul>
+      <li>HTTPS，支援 <code>HEAD</code> 與 <code>Range</code> (回 206)，並回強 <code>ETag</code>。分流器的健康檢查不檢查 <code>Range</code> 與 <code>ETag</code>，由下面的 <code>mirror_doctor.py</code> 檢查，加入前請先跑過。</li>
+      <li><code>Last-Modified</code> 要等於來源檔的修改時間，比其他站新也不行，上傳時間不算。分流器以各站中最新的時間為準，比它舊的站先不分，所以一站記成上傳時間，其他站就會全部被排除。用物件儲存 (S3 等) 時，<code>Last-Modified</code> 會變成上傳時間，請照<a href="#sync">怎麼同步</a>，用 rclone 經 S3 API 從上游同步，它會寫入 <code>x-amz-meta-mtime</code>。分流器讀的是你的站對外的回應：<code>x-amz-meta-mtime</code> 優先，沒有才看 <code>Last-Modified</code>。站前面有 CDN 時，請確認它轉送 <code>x-amz-meta-mtime</code>：對你的站的公開網址跑 <code>curl -sI</code>，回應要帶 <code>x-amz-meta-mtime</code>，或 <code>Last-Modified</code> 本身就是來源檔的修改時間。</li>
+      <li>允許網頁讀取：<code>HEAD</code>、<code>GET</code> 回 <code>Access-Control-Allow-Origin: *</code>；預檢 (<code>OPTIONS</code>) 回 2xx，允許 <code>Range</code> 與 <code>If-Range</code>，並公開 <code>Content-Length</code>、<code>Content-Range</code>、<code>Accept-Ranges</code>、<code>ETag</code>。網頁經分流器轉址後送出的 <code>Origin</code> 是 <code>null</code>，所以只能用 <code>*</code>。沒開的站照樣分到應用程式的下載，只是分不到網頁的。</li>
+    </ul>
+    <p>nginx 的設定範例 (kcwu 提供)，加在 <code>server { ... }</code> 裡：</p>
+    <pre><code>add_header Access-Control-Allow-Origin "*" always;
+add_header Access-Control-Allow-Methods "GET, HEAD, OPTIONS" always;
+add_header Access-Control-Allow-Headers "Range, If-Range, If-None-Match, If-Modified-Since" always;
+add_header Access-Control-Expose-Headers "Content-Length, Content-Range, Accept-Ranges, ETag" always;
+add_header Access-Control-Max-Age 86400 always;
+if ($request_method = OPTIONS) {
+    return 204;
+}</code></pre>
+    <p>某個 <code>location</code> 裡有自己的 <code>add_header</code> 時，不會繼承 <code>server</code> 層的這幾行，要在那個 <code>location</code> 裡再寫一次。</p>
+    <details class="mb-2">
+      <summary>建議 (非必要)：樣式資料夾開 gzip</summary>
+      <p class="mt-2"><code>rudymap_pmtiles_style/</code> 裡的字形 (<code>.pbf</code>) 與 <code>.json</code> 開 gzip，傳輸量約少三到四成。只壓這個資料夾，<code>.zip</code>、<code>.pmtiles</code> 不要壓，否則大小與 <code>ETag</code> 會對不上。nginx 預設把 <code>.pbf</code> 當成 <code>application/octet-stream</code>，要另外指定類型：</p>
+      <pre><code>location /rudymap_pmtiles_style/ {
+    types {
+        application/json json;
+        application/x-protobuf pbf;
+        image/png png;
+        text/plain txt;
+    }
+    gzip on;
+    gzip_types application/json application/x-protobuf;
+    # 上面的 add_header 幾行也要在這裡再寫一次
+}</code></pre>
+    </details>
+    <h2 class="h5 mt-4" id="health">分流器怎麼做健康檢查</h2>
+    <ul>
+      <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 的檔，3 秒後再試一次，兩次都失敗才算這個檔測不到，這個檔先不分到你的站。同一站重試失敗累積 3 次後，這一輪其餘的檔仍各測一次，但不再重試；連續 3 個檔完全沒有回應 (逾時、連不上) 時，這一輪其餘的檔直接算測不到。</li>
+      <li>某個檔的修改時間比其他站舊 (發版後還在同步)，這個檔也先不分到你的站，追上後自動恢復。</li>
+      <li>各站目前的狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>；全部的檔都測得到是正常，部分測不到是部分故障。每季各站的下載量在<a href="https://outdoorsafetylab.org/rudymap/reports">使用報告</a>。</li>
+    </ul>
+    <h2 class="h5 mt-4" id="doctor">自我檢查</h2>
+    <p>用 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/tools/mirror_doctor.py">mirror_doctor.py</a> 照健康檢查的方式檢查你的站：它從分流器取得要分流的檔案清單，逐一檢查有沒有這個檔、大小與修改時間是否跟上其他站、ETag、Range 與網頁讀取；資料夾則照你站上的 <code>md5sum.txt</code>，下載裡面每個檔比對 MD5。加 <code>--release</code> 會另外檢查 <code>md5sum.txt</code> 列出的其他每個檔在不在 (不比對 MD5，請在你的站上跑 <code>md5sum -c</code>)。最後列出失敗的檔，相同的警告合併成一行 (加 <code>--verbose</code> 看每個檔)。只需要 <code>python3</code>，不用另外安裝套件。</p>
+    <pre><code>curl -s https://raw.githubusercontent.com/outdoorsafetylab/rudy-balancer/master/tools/mirror_doctor.py \
+  | python3 - https://你的站</code></pre>
+    <p>站台有路徑前綴就一起寫上，例如 <code>https://你的站/rudy</code>。全部通過時結束碼是 0，可以放進自己的排程。手動檢查單一個檔：</p>
+    <pre><code>F=https://你的站/hgtmix.zip
+curl -sIL "$F"                         # 200，有 Last-Modified、ETag、Accept-Ranges: bytes
+curl -sIL -H 'Range: bytes=0-99' "$F"   # 206
+curl -sIL -H 'Origin: null' "$F"        # access-control-allow-origin: *
+curl -si -X OPTIONS -H 'Origin: null' \
+  -H 'Access-Control-Request-Method: GET' \
+  -H 'Access-Control-Request-Headers: range' "$F"   # 2xx，allow-headers 含 range</code></pre>
+
+  </main>
+  <footer class="container text-muted small text-center my-4">
+    &copy; 2022&ndash;<span id="year">2026</span> <a href="https://rudymap.tw/">魯地圖</a> &middot;
+    <a href="https://outdoorsafetylab.org/">Outdoor Safety Lab</a> &middot;
+    <a href="/app/privacy">隱私權政策</a> &middot;
+    <a href="https://github.com/outdoorsafetylab/rudy-balancer">GitHub</a><span id="version"></span>
+  </footer>
+  <script>
+    // Same footer as the portal: this year, and the deployed version from /v1/version.
+    document.getElementById("year").textContent = new Date().getFullYear();
+    fetch("/v1/version").then((r) => r.json()).then((v) => {
+      const version = v.tag || v.commit;
+      if (version) document.getElementById("version").textContent = " \u00b7 (" + version + ")";
+    }).catch(() => {});
+  </script>
+</body>
+
+</html>
