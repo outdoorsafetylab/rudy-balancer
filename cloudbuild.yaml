@@ -54,8 +54,8 @@ steps:
 # the trigger that sets _HEALTHCHECK_JOB updates it. The job is declared in
 # deploy/terraform/healthcheck.tf, which leaves its image to this step.
 #
-# The image is pinned to the digest the service just deployed, which is this
-# build's image.
+# The image is pinned to the digest of the service's latest ready revision
+# at the moment of the lookup, normally the one this build just deployed.
 - name: 'gcr.io/cloud-builders/gcloud'
   entrypoint: bash
   args:
