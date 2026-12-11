@@ -5,6 +5,15 @@
 # The rudymap triggers run as their own service account (_SERVICE_ACCOUNT is
 # the services' runtime account), which is why logs go to Cloud Logging only.
 #
+# Each build pushes its image under its own tag, the build id, and deploys
+# that tag. The alpha build on master and the two tag builds run at the same
+# time; with one shared tag, a service got whichever image was pushed last,
+# so production could serve the alpha build's image (v1.8.7 did, at the
+# release's own commit) or an untagged master commit merged a minute after
+# the release. A tag no other build writes also keeps the image in place
+# when a service's settings are changed later and Cloud Run resolves the
+# image name again.
+#
 steps:
 - name: 'gcr.io/cloud-builders/docker'
   args:
@@ -14,14 +23,14 @@ steps:
   - '--build-arg'
   - 'GIT_TAG=$TAG_NAME'
   - '-t'
-  - '${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/rudy-balancer/rudy-balancer'
+  - '${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/rudy-balancer/rudy-balancer:$BUILD_ID'
   - '-f'
   - 'Dockerfile'
   - '.'
 - name: 'gcr.io/cloud-builders/docker'
-  args: 
+  args:
   - push
-  - ${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/rudy-balancer/rudy-balancer
+  - ${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/rudy-balancer/rudy-balancer:$BUILD_ID
 # Only the image changes here; everything else about a service is kept from
 # its current revision. A trigger that sets _SERVICE_ACCOUNT also names the
 # runtime account, so the first deploy of a new service does not run as the
@@ -37,7 +46,7 @@ steps:
       extra="--service-account=$_SERVICE_ACCOUNT"
     fi
     gcloud run deploy $_SERVICE_NAME \
-      --image=${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/rudy-balancer/rudy-balancer \
+      --image=${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/rudy-balancer/rudy-balancer:$BUILD_ID \
       --region=$_REGION --platform=managed $$extra
 # The mirror health check runs as a Cloud Run job from this same image,
 # started by Cloud Scheduler: GitHub's scheduled workflows fire hours late,
@@ -45,9 +54,8 @@ steps:
 # the trigger that sets _HEALTHCHECK_JOB updates it. The job is declared in
 # deploy/terraform/healthcheck.tf, which leaves its image to this step.
 #
-# The image is pinned to the digest the service just deployed, not to the
-# tag: every build, the alpha one on master included, pushes the same untagged
-# image, so the tag can point at code production does not serve.
+# The image is pinned to the digest the service just deployed, which is this
+# build's image.
 - name: 'gcr.io/cloud-builders/gcloud'
   entrypoint: bash
   args:
