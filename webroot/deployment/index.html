@@ -147,7 +147,7 @@
     <h2 class="h5 mt-4" id="mirrors">鏡像站</h2>
     <ul>
       <li>鏡像站由志工架設，分散在不同的主機與網路業者。名單與各站權重在 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>，目前狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>。想架站的話見<a href="/mirrors">架設鏡像站</a>。</li>
-      <li>魯地圖每次發版 (每週一次，<code>drops/</code> 底下的檔每天更新) 把檔案寫入上游：Cloudflare R2 上的一份。各站從魯地圖作者指定的來源同步，時間由各站自行安排，所以發版後各站有先有後；還沒同步到新版的檔暫時不分到那站 (見<a href="#pick">分流器怎麼挑站</a>)。</li>
+      <li>魯地圖每次發版 (每週一次，<code>drops/</code> 底下的檔每天更新) 把檔案寫入上游：Cloudflare R2 上的一份。新加入的鏡像站用唯讀金鑰從上游同步，較早加入的站從各自原有的來源同步；時間由各站自行安排，所以發版後各站有先有後；還沒同步到新版的檔暫時不分到那站 (見<a href="#pick">分流器怎麼挑站</a>)。</li>
       <li>狀態頁也列出上游「Cloudflare R2 來源」。分流器同樣每 30 分鐘檢查它，但不會把下載轉到它。</li>
     </ul>
 
@@ -168,7 +168,7 @@
       <li>預暖：新版的圖磚網址都是新的，Cloudflare 的快取一開始是空的，第一個看到每一格的人都要等圖磚服務。所以部署之後，建置會經 Cloudflare 把新版縮放層級 7–12 全部、13–14 (整格同一個顏色的除外) 的 256 px 圖磚先讀一遍，把快取填起來。其他的 (512 px 與 15 以上) 不預暖，有人讀到時才進快取。</li>
       <li>樣式：預設、<code>clean</code> (沒有地形陰影與地表覆蓋，適合列印)、<code>nolabels</code> (山峰、地名、山屋營地不寫字，給 3D 地圖另外疊字用)、<code>underlay</code> (再拿掉這些的符號)。每種都有 256 px 與 512 px (<code>@2x</code>) 兩種。<code>clean</code> 與 <code>nolabels</code> 只預先畫縮放層級 7–12，13 以上在第一次被讀到時才畫。</li>
       <li>每週隨魯地圖更新一版，每版有自己的網址 (例如 <code>/&lt;版本&gt;/{z}/{x}/{y}.png</code>)，內容不會再變，可以一直快取；換週後舊版號的網址會回 404。目前版本由 <code>/tilejson</code> 告訴你 (快取 5 分鐘)；<code>/latest/…</code> 給不讀 tilejson 的軟體用，快取一天。</li>
-      <li>只有一個入口，沒有備援，也不在狀態頁上；故障時的影響見<a href="#failures">失效模式</a>。</li>
+      <li>線上圖磚不在狀態頁上；故障時的影響見<a href="#failures">失效模式</a>。</li>
     </ul>
 
     <h2 class="h5 mt-4" id="failures">失效模式</h2>
