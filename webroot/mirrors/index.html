@@ -12,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
     crossorigin="anonymous"></script>
-  <link href="/app/app.css?v=4" rel="stylesheet">
+  <link href="/app/app.css?v=5" rel="stylesheet">
   <!-- What this page says about the health check and what a mirror must serve
        must match what the balancer does: update it in the same change as the
        health check, config/mirrors.yaml's layout or tools/mirror_doctor.py. -->
@@ -42,13 +42,13 @@
   <main class="container my-4 doc">
     <h1 class="h3">架設鏡像站</h1>
     <p>歡迎架設鏡像站，一起分擔下載。分流器把每一次下載轉到其中一站，檔案由鏡像站直接送出 (見<a href="/deployment">部署架構</a>)。</p>
-    <h2 class="h5 mt-4" id="join">怎麼加入</h2>
+    <h2 class="h5 mt-4" id="join">怎麼加入<a class="heading-anchor" href="#join" aria-label="這一段的連結">#</a></h2>
     <ol>
       <li>到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上站台網址、email (私下寄金鑰，以及站台有狀況時聯絡)、想同步哪些檔 (只有台灣，或全部地區)，以及流量有沒有限制。</li>
       <li>由魯地圖作者決定是否加入。確定後，我們寄上游的唯讀金鑰到你在 issue 留的 email，不會貼在 issue 裡；照<a href="#sync">怎麼同步</a>設定。</li>
       <li>確定後我們把站台加進分流器的設定 (<a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>)，通過下面的檢查後開始分到下載。</li>
     </ol>
-    <h2 class="h5 mt-4" id="sync">怎麼同步</h2>
+    <h2 class="h5 mt-4" id="sync">怎麼同步<a class="heading-anchor" href="#sync" aria-label="這一段的連結">#</a></h2>
     <ul>
       <li>用唯讀金鑰經 S3 API 從上游 (Cloudflare R2) 同步貯體 <code>rudymap-data</code> 的 <code>share-mapdata/</code>。端點與金鑰在加入時提供。</li>
       <li>不接受從公開網址 (<code>data.rudymap.tw</code>) 同步：那裡的 <code>Last-Modified</code> 是上傳時間，比其他站新，分流器會因此把其他站都排除 (見<a href="#server">伺服器要求</a>)。</li>
@@ -66,7 +66,7 @@ rclone sync "${files[@]}" "$src" "$dst" &amp;&amp;   # 2. 其他檔
 rclone sync "${rest[@]}" "$tmp" "$dst" &amp;&amp;    # 3. 清單，md5sum 以外
 rclone sync "${md5s[@]}" "$tmp" "$dst"        # 4. 最後放 md5sum</code></pre>
     <p>只想分擔下載量的站，可以只放 mirrors.yaml 列的檔 (見<a href="#files">要放的檔</a>)，清單一樣最後放。</p>
-    <h2 class="h5 mt-4" id="files">要放的檔</h2>
+    <h2 class="h5 mt-4" id="files">要放的檔<a class="heading-anchor" href="#files" aria-label="這一段的連結">#</a></h2>
     <p>路徑與分流器上的檔名相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 對應 <code>https://你的站/hgtmix.zip</code>。大多數檔在根目錄，每日版在 <code>drops/</code>。站台可以有路徑前綴，例如 <code>https://你的站/rudy/hgtmix.zip</code>。</p>
     <p>每次發版附一份檔案清單，列出這一版每個檔的路徑與 MD5：台灣是根目錄的 <code>md5sum.txt</code>，每日版是 <code>drops/md5sum.txt</code>，其他地區是 <code>地區_md5sum.txt</code> (例如 <code>fujisan_md5sum.txt</code>)。放好後在檔案所在的目錄跑 <code>md5sum -c md5sum.txt</code> 驗證；清單本身也請同步到你的站。發版時清單最後才上傳，看到新清單時，上面的檔都已經到齊。</p>
     <p>分流器分流的檔列在 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a> 的 <code>files</code> (台灣以外的地區在 <code>files.overseas</code>) 與 <code>folders</code>。同步整個 <code>share-mapdata/</code> 的站跟著上游就好；只想分擔下載量的站，放 mirrors.yaml 列的檔就好。不論哪一種，下面的 <code>mirror_doctor.py</code> 會逐一檢查分流器要的每個檔。</p>
@@ -77,7 +77,7 @@ rclone sync "${md5s[@]}" "$tmp" "$dst"        # 4. 最後放 md5sum</code></pre>
       <p class="mt-2">台灣以外的地區 (mirrors.yaml 的 <code>overseas</code>，約 110 個檔、14 GB) 照 <code>rudymap_regions.json</code> 列出，各地區有自己的建置時程，不跟每週發版一起更新。它們不在 <code>md5sum.txt</code>，而在各地區自己的 <code>&lt;地區&gt;_md5sum.txt</code>。各地區的清單列的檔 (Garmin、Locus 等格式) 比分流器分流的多。</p>
       <p class="mt-2">資料夾 <code>rudymap_pmtiles_style/</code> 是向量版 PMTiles 的樣式、圖示與字形，網頁經分流器讀取 (約 220 個檔、17 MB，每週隨發版更新)，裡面每個檔都列在 <code>md5sum.txt</code>。分流器只檢查它的 <code>rudymap_pmtiles_style/files.json</code>，以這個檔判斷你的站有沒有這個資料夾、是不是最新版，所以同步時這個檔請最後才放。照清單放檔的站，清單上沒有的舊檔不必刪：上面那幾個舊檔不在清單上；某一週的清單如果沒有 <code>rudymap_pmtiles_style/</code> (那一週沒發資料夾)，也請保留上一版。照上面同步整個 <code>share-mapdata/</code> 的站跟著上游就好，上游會保留上一版。</p>
     </details>
-    <h2 class="h5 mt-4" id="server">伺服器要求</h2>
+    <h2 class="h5 mt-4" id="server">伺服器要求<a class="heading-anchor" href="#server" aria-label="這一段的連結">#</a></h2>
     <ul>
       <li>HTTPS，支援 <code>HEAD</code> 與 <code>Range</code> (回 206)，並回強 <code>ETag</code>。分流器的健康檢查不檢查 <code>Range</code> 與 <code>ETag</code>，由下面的 <code>mirror_doctor.py</code> 檢查，加入前請先跑過。</li>
       <li><code>Last-Modified</code> 要等於來源檔的修改時間，比其他站新也不行，上傳時間不算。分流器以各站中最新的時間為準，比它舊的站先不分，所以一站記成上傳時間，其他站就會全部被排除。用物件儲存 (S3 等) 時，<code>Last-Modified</code> 會變成上傳時間，請照<a href="#sync">怎麼同步</a>，用 rclone 經 S3 API 從上游同步，它會寫入 <code>x-amz-meta-mtime</code>。分流器讀的是你的站對外的回應：<code>x-amz-meta-mtime</code> 優先，沒有才看 <code>Last-Modified</code>。站前面有 CDN 時，請確認它轉送 <code>x-amz-meta-mtime</code>：對你的站的公開網址跑 <code>curl -sI</code>，回應要帶 <code>x-amz-meta-mtime</code>，或 <code>Last-Modified</code> 本身就是來源檔的修改時間。</li>
@@ -108,13 +108,13 @@ if ($request_method = OPTIONS) {
     # 上面的 add_header 幾行也要在這裡再寫一次
 }</code></pre>
     </details>
-    <h2 class="h5 mt-4" id="health">分流器怎麼做健康檢查</h2>
+    <h2 class="h5 mt-4" id="health">分流器怎麼做健康檢查<a class="heading-anchor" href="#health" aria-label="這一段的連結">#</a></h2>
     <ul>
       <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 的檔，3 秒後再試一次，兩次都失敗才算這個檔測不到，這個檔先不分到你的站。同一站重試失敗累積 3 次後，這一輪其餘的檔仍各測一次，但不再重試；連續 3 個檔完全沒有回應 (逾時、連不上) 時，這一輪其餘的檔直接算測不到。</li>
       <li>某個檔的修改時間比其他站舊 (發版後還在同步)，這個檔也先不分到你的站，追上後自動恢復。</li>
       <li>各站目前的狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>；全部的檔都測得到是正常，部分測不到是部分故障。每季各站的下載量在<a href="/reports">季度報告</a>。</li>
     </ul>
-    <h2 class="h5 mt-4" id="doctor">自我檢查</h2>
+    <h2 class="h5 mt-4" id="doctor">自我檢查<a class="heading-anchor" href="#doctor" aria-label="這一段的連結">#</a></h2>
     <p>用 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/tools/mirror_doctor.py">mirror_doctor.py</a> 照健康檢查的方式檢查你的站：它從分流器取得要分流的檔案清單，逐一檢查有沒有這個檔、大小與修改時間是否跟上其他站、ETag、Range 與網頁讀取；資料夾則照你站上的 <code>md5sum.txt</code>，下載裡面每個檔比對 MD5。加 <code>--release</code> 會另外檢查 <code>md5sum.txt</code> 列出的其他每個檔在不在 (不比對 MD5，請在你的站上跑 <code>md5sum -c</code>)。最後列出失敗的檔，相同的警告合併成一行 (加 <code>--verbose</code> 看每個檔)。只需要 <code>python3</code>，不用另外安裝套件。</p>
     <pre><code>curl -s https://raw.githubusercontent.com/outdoorsafetylab/rudy-balancer/master/tools/mirror_doctor.py \
   | python3 - https://你的站</code></pre>

@@ -88,3 +88,27 @@
 .tooltip-inner {
     white-space: pre-line;
 }
+
+/* A "#" after each section heading (and FAQ question) links to it, so the
+   link can be copied. Shown on hover where there is one, always on touch. */
+.doc .heading-anchor {
+    margin-left: .35em;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+    font-weight: normal;
+}
+
+.doc .heading-anchor:hover {
+    color: var(--bs-link-color);
+}
+
+@media (hover: hover) {
+    .doc .heading-anchor {
+        opacity: 0;
+    }
+
+    .doc :is(h2, h3, summary):hover>.heading-anchor,
+    .doc .heading-anchor:focus-visible {
+        opacity: 1;
+    }
+}

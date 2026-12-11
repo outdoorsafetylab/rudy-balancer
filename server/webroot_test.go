@@ -255,3 +255,53 @@ func TestFooterOrder(t *testing.T) {
 		}
 	}
 }
+
+// Every section heading on the documentation pages, and every FAQ question,
+// carries an id and a "#" link to it, so a reader can copy a link to that
+// section. Ids are unique on a page, and every in-page link has its target.
+func TestDocHeadingsLinkToThemselves(t *testing.T) {
+	heading := regexp.MustCompile(`(?s)<(h[23]|details)\b([^>]*)>(.*?)</(?:h[23]|summary)>`)
+	idAttr := regexp.MustCompile(`\bid="([^"]+)"`)
+	inPage := regexp.MustCompile(`href="#([^"]+)"`)
+	for _, page := range []string{"deployment/index.html", "developers/index.html", "mirrors/index.html", "faq/index.html"} {
+		b, err := os.ReadFile(filepath.Join("..", "webroot", page))
+		if err != nil {
+			t.Fatal(err)
+		}
+		html := string(b)
+		ids := map[string]int{}
+		for _, m := range idAttr.FindAllStringSubmatch(html, -1) {
+			ids[m[1]]++
+		}
+		for id, n := range ids {
+			if n > 1 {
+				t.Errorf("webroot/%s: id %q used %d times", page, id, n)
+			}
+		}
+		found := 0
+		for _, m := range heading.FindAllStringSubmatch(html, -1) {
+			// A <details> is a question only on the FAQ page; elsewhere it
+			// folds an aside inside a section.
+			if m[1] == "details" && page != "faq/index.html" {
+				continue
+			}
+			found++
+			id := idAttr.FindStringSubmatch(m[2])
+			if id == nil {
+				t.Errorf("webroot/%s: <%s> without an id: %.60s", page, m[1], m[3])
+				continue
+			}
+			if !regexp.MustCompile(`<a class="heading-anchor" href="#` + regexp.QuoteMeta(id[1]) + `"[^>]*>#</a>`).MatchString(m[3]) {
+				t.Errorf("webroot/%s: #%s has no link to itself", page, id[1])
+			}
+		}
+		if found == 0 {
+			t.Errorf("webroot/%s: no headings found", page)
+		}
+		for _, m := range inPage.FindAllStringSubmatch(html, -1) {
+			if ids[m[1]] == 0 {
+				t.Errorf("webroot/%s: link to #%s, which is not on the page", page, m[1])
+			}
+		}
+	}
+}
