@@ -29,6 +29,7 @@
             <li class="nav-item"><a class="nav-link" href="/deployment">部署架構</a></li>
             <li class="nav-item"><a class="nav-link active" aria-current="page" href="/developers">開發者整合</a></li>
             <li class="nav-item"><a class="nav-link" href="/mirrors">架設鏡像站</a></li>
+            <li class="nav-item"><a class="nav-link" href="/reports">季度報告</a></li>
             <li class="nav-item"><a class="nav-link" href="/faq">常見問題</a></li>
           </ul>
         </div>
@@ -219,7 +220,7 @@ new maplibregl.Map({ container: "map", style,
       <section data-detail data-kinds="app-mapsforge app-pmtiles app-tiles">
         <h2 class="h5 mt-4" id="app-user-agent">User-Agent：請標示應用程式名稱</h2>
         <p>
-          我們每季公開<a href="https://outdoorsafetylab.org/rudymap/reports">使用報告</a>，列出各應用程式的下載量。報告靠 <code>User-Agent</code> 辨識下載來自哪個應用程式。如果只帶著 <code>Dalvik/2.1.0</code>、<code>Dart/3.5</code> 這類函式庫或系統的預設值，我們就認不出是哪個應用程式，有重大變更或故障時也無從通知。
+          我們每季公開<a href="/reports">季度報告</a>，列出各應用程式的下載量。報告靠 <code>User-Agent</code> 辨識下載來自哪個應用程式。如果只帶著 <code>Dalvik/2.1.0</code>、<code>Dart/3.5</code> 這類函式庫或系統的預設值，我們就認不出是哪個應用程式，有重大變更或故障時也無從通知。
         </p>
         <p>向 <code>rudymap.tw</code> 下載時，請在 <code>User-Agent</code> 標頭放上：</p>
         <pre><code>AppName/版本 (+聯絡網址)</code></pre>
@@ -269,16 +270,16 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
             </tbody>
           </table>
         </div>
-        <p>你的應用程式不在表上、或被歸錯了，請照上面的格式設定 <code>User-Agent</code>，再依<a href="#report">讓使用報告認得你</a>登記。</p>
+        <p>你的應用程式不在表上、或被歸錯了，請照上面的格式設定 <code>User-Agent</code>，再依<a href="#report">讓季度報告認得你</a>登記。</p>
       </section>
     </section>
 
     <section data-for-pane="web app" data-shared>
-      <h2 class="h5 mt-4" id="report">讓使用報告認得你</h2>
-      <p>我們每季公開<a href="https://outdoorsafetylab.org/rudymap/reports">使用報告</a>，向架設鏡像站的志工與圖資作者說明魯地圖被怎麼使用，報告裡會列出各應用程式的下載量；魯地圖有重大變更或故障時，也靠它通知各網站和應用程式的開發者。</p>
+      <h2 class="h5 mt-4" id="report">讓季度報告認得你</h2>
+      <p>我們每季公開<a href="/reports">季度報告</a>，向架設鏡像站的志工與圖資作者說明魯地圖被怎麼使用，報告裡會列出各應用程式的下載量；魯地圖有重大變更或故障時，也靠它通知各網站和應用程式的開發者。</p>
       <ul>
         <li><strong>應用程式</strong>：照<a href="#app-user-agent">User-Agent 那段的格式</a>帶 <code>User-Agent</code>。</li>
-        <li><strong>網頁</strong>：目前使用報告只依檔名與 <code>User-Agent</code> 分，瀏覽器的下載都算在「網頁瀏覽器」，還分不出是哪個網站。仍歡迎登記網站的主機名稱，有重大變更或故障時，我們才通知得到你。</li>
+        <li><strong>網頁</strong>：目前季度報告只依檔名與 <code>User-Agent</code> 分，瀏覽器的下載都算在「網頁瀏覽器」，還分不出是哪個網站。仍歡迎登記網站的主機名稱，有重大變更或故障時，我們才通知得到你。</li>
         <li><strong>登記</strong>：到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上產品名稱、網址 (網站；沒有網站的應用程式，給 Google Play 或 App Store 的頁面)、聯絡方式，以及 <code>User-Agent</code> 的開頭 (應用程式) 或網站的主機名稱 (網頁)。我們會登記到 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/downstreams.yaml">downstreams.yaml</a>。登記不是使用的前提，也不影響分流。</li>
       </ul>
       <h2 class="h5 mt-4" id="copyright">版權與出處</h2>

@@ -1,0 +1,16 @@
+[
+  {
+    "period": "2026-Q3",
+    "start": "2026-07-01",
+    "end": "2026-09-30",
+    "per_week": 1486,
+    "partial": false
+  },
+  {
+    "period": "2026-Q2",
+    "start": "2026-04-01",
+    "end": "2026-06-30",
+    "per_week": 1608,
+    "partial": false
+  }
+]

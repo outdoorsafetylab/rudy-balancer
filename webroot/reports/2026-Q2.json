@@ -1,0 +1,254 @@
+{
+  "period": "2026-Q2",
+  "start": "2026-04-01",
+  "end": "2026-06-30",
+  "timezone": "Asia/Taipei",
+  "generated": "2026-11-28T11:53:22+00:00",
+  "partial": false,
+  "method": "factor",
+  "downstreams_rev": "da3e602d29e7d1f2ef2c5837c60f82266b16ad87",
+  "totals": {
+    "bots": 2056,
+    "bytes": 6045485161651,
+    "dalvik": 2249,
+    "dalvik_oruxmaps_files": 2107,
+    "downloads": 20907,
+    "fri_to_sun": 10233,
+    "gts_checks": 0,
+    "no_client": 70586,
+    "redirects": 70586,
+    "taiwan": 20158,
+    "undisclosed": 2433,
+    "days": 91,
+    "per_week": 1608
+  },
+  "previous": {
+    "period": "2026-Q1",
+    "bots": 1824,
+    "bytes": 7632691784048,
+    "dalvik": 2462,
+    "dalvik_oruxmaps_files": 2240,
+    "downloads": 25184,
+    "fri_to_sun": 11396,
+    "gts_checks": 0,
+    "no_client": 91363,
+    "redirects": 91363,
+    "taiwan": 24621,
+    "undisclosed": 2791,
+    "days": 90,
+    "per_week": 1959
+  },
+  "by_week": [
+    {
+      "key": "2026-03-30",
+      "downloads": 1132,
+      "days": 5
+    },
+    {
+      "key": "2026-04-06",
+      "downloads": 1969,
+      "days": 7
+    },
+    {
+      "key": "2026-04-13",
+      "downloads": 1625,
+      "days": 7
+    },
+    {
+      "key": "2026-04-20",
+      "downloads": 1634,
+      "days": 7
+    },
+    {
+      "key": "2026-04-27",
+      "downloads": 1749,
+      "days": 7
+    },
+    {
+      "key": "2026-05-04",
+      "downloads": 1733,
+      "days": 7
+    },
+    {
+      "key": "2026-05-11",
+      "downloads": 1696,
+      "days": 7
+    },
+    {
+      "key": "2026-05-18",
+      "downloads": 1939,
+      "days": 7
+    },
+    {
+      "key": "2026-05-25",
+      "downloads": 1639,
+      "days": 7
+    },
+    {
+      "key": "2026-06-01",
+      "downloads": 1276,
+      "days": 7
+    },
+    {
+      "key": "2026-06-08",
+      "downloads": 1479,
+      "days": 7
+    },
+    {
+      "key": "2026-06-15",
+      "downloads": 1555,
+      "days": 7
+    },
+    {
+      "key": "2026-06-22",
+      "downloads": 1165,
+      "days": 7
+    },
+    {
+      "key": "2026-06-29",
+      "downloads": 315,
+      "days": 2
+    }
+  ],
+  "by_site": [
+    {
+      "key": "KC Wu",
+      "downloads": 14971,
+      "bytes": 4323488328321,
+      "url": "https://moi.kcwu.csie.org/",
+      "platform": "HiNet 自架",
+      "cumulative": {
+        "downloads": 410069,
+        "bytes": 123921630290284,
+        "since": "2023-06-01"
+      }
+    },
+    {
+      "key": "Happyman",
+      "downloads": 3445,
+      "bytes": 1000384209006,
+      "url": "https://map.happyman.idv.tw/rudy/",
+      "platform": "Cloudflare",
+      "cumulative": {
+        "downloads": 187886,
+        "bytes": 48801079956104,
+        "since": "2022-08-02"
+      }
+    },
+    {
+      "key": "Outdoor Safety Lab",
+      "downloads": 2491,
+      "bytes": 721612624324,
+      "url": "https://oslab.tw/",
+      "platform": "AWS CloudFront",
+      "cumulative": {
+        "downloads": 146715,
+        "bytes": 40256048656418,
+        "since": "2022-08-02"
+      }
+    }
+  ],
+  "by_category": [
+    {
+      "key": "bundle",
+      "downloads": 11297,
+      "bytes": 4426688650211
+    },
+    {
+      "key": "map",
+      "downloads": 5668,
+      "bytes": 1382805119454
+    },
+    {
+      "key": "style",
+      "downloads": 1919,
+      "bytes": 3097024677
+    },
+    {
+      "key": "dem",
+      "downloads": 1209,
+      "bytes": 53696694361
+    },
+    {
+      "key": "installer",
+      "downloads": 707,
+      "bytes": 178302516315
+    },
+    {
+      "key": "legend",
+      "downloads": 95,
+      "bytes": 122633454
+    },
+    {
+      "key": "poi",
+      "downloads": 12,
+      "bytes": 772523180
+    }
+  ],
+  "by_app": [
+    {
+      "key": "gts",
+      "downloads": 12028,
+      "bytes": 4136170520963,
+      "name": "綠野遊蹤"
+    },
+    {
+      "key": "undisclosed_dalvik",
+      "downloads": 2249,
+      "bytes": 472688225816
+    },
+    {
+      "key": "wadi",
+      "downloads": 2195,
+      "bytes": 722913420727,
+      "name": "蛙弟"
+    },
+    {
+      "key": "browser",
+      "downloads": 1618,
+      "bytes": 110276065481
+    },
+    {
+      "key": "garmin",
+      "downloads": 1523,
+      "bytes": 381495270533
+    },
+    {
+      "key": "locus",
+      "downloads": 763,
+      "bytes": 106165587734,
+      "name": "Locus Map"
+    },
+    {
+      "key": "carto",
+      "downloads": 261,
+      "bytes": 77742897316,
+      "name": "Cartograph Maps"
+    },
+    {
+      "key": "undisclosed_dart",
+      "downloads": 137,
+      "bytes": 27276016807
+    },
+    {
+      "key": "other",
+      "downloads": 85,
+      "bytes": 435985125
+    },
+    {
+      "key": "undisclosed_mozilla",
+      "downloads": 26,
+      "bytes": 3215444425
+    },
+    {
+      "key": "undisclosed_dlmanager",
+      "downloads": 21,
+      "bytes": 7096920835
+    },
+    {
+      "key": "ios_other",
+      "downloads": 1,
+      "bytes": 8805889
+    }
+  ]
+}

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/app/favicon.png">
+  <title>季度報告 - 魯地圖分流器</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+    crossorigin="anonymous"></script>
+  <link href="/app/app.css?v=4" rel="stylesheet">
+  <!-- server/router.go serves this page for /reports/<period> and adds the
+       period's Open Graph tags at the end of the head. -->
+  <style>
+    [v-cloak] { display: none; }
+    .kpi { font-size: 2.2rem; font-weight: 600; }
+    /* 1200x630, the link-preview card tools/report/card.sh screenshots. */
+    .report-card { position: fixed; top: 0; left: 0; width: 1200px; height: 630px; padding: 48px 64px; background: #fff; z-index: 2000; }
+    .report-card h1 { font-size: 3rem; font-weight: 700; }
+    .report-card h2 { font-size: 2rem; }
+    .report-card .card-left { width: 560px; }
+    .report-card .card-right { width: 520px; margin-left: 40px; }
+    .report-card .kpi { font-size: 4rem; line-height: 1; }
+    .report-card .kpi-label { font-size: 1.4rem; }
+    .report-card .kpi-sub { font-size: 1.2rem; color: #6c757d; }
+    .report-card .pie-title { font-size: 1.2rem; color: #6c757d; }
+    .report-card .site-row { font-size: 1.15rem; }
+    .report-card .site-name { width: 200px; }
+    .report-card .site-pct { width: 70px; text-align: right; }
+    .report-card .bar-bg { height: 18px; background: #e9ecef; }
+    .report-card .bar { height: 100%; background: #3a4280; }
+    .report-card .card-footer-line { position: absolute; bottom: 32px; font-size: 1.1rem; }
+  </style>
+</head>
+
+<body class="bg-light">
+  <header>
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #3a4280;">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/app">魯地圖分流器</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+          aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarCollapse">
+          <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="/deployment">部署架構</a></li>
+            <li class="nav-item"><a class="nav-link" href="/developers">開發者整合</a></li>
+            <li class="nav-item"><a class="nav-link" href="/mirrors">架設鏡像站</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="/reports">季度報告</a></li>
+            <li class="nav-item"><a class="nav-link" href="/faq">常見問題</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main class="doc" id="app" v-cloak>
+    <div v-if="error" class="container my-4">
+      <h1 class="h3">魯地圖季度報告 {{period}}</h1>
+      <p class="text-muted">{{error}}</p>
+    </div>
+    <div v-else-if="!report" class="container my-4 text-center">
+      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">載入中</span></div>
+    </div>
+
+    <!-- 1200x630: the size Facebook uses for link previews. tools/report/card.sh screenshots this. -->
+    <div v-else-if="card" class="report-card">
+      <div class="d-flex justify-content-between align-items-baseline">
+        <h1>魯地圖季度報告</h1>
+        <h2 class="text-muted">{{report.period}}</h2>
+      </div>
+      <p class="lead mb-4">{{report.start}} – {{report.end}} · 經由 rudymap.tw 分流</p>
+      <div class="d-flex">
+        <div class="card-left">
+          <div class="kpi">{{fmt(report.totals.per_week)}}</div>
+          <div class="kpi-label">每週平均下載次數</div>
+          <div class="kpi-sub mb-4">週五到週日占 {{pct(report.totals.fri_to_sun, report.totals.downloads)}}</div>
+          <div v-for="s in report.by_site" :key="s.key" class="d-flex align-items-center mb-2 site-row">
+            <div class="site-name">{{s.key}}</div>
+            <div class="flex-grow-1 mx-3 bar-bg"><div class="bar" :style="{width: pct(s.downloads, report.totals.downloads)}"></div></div>
+            <div class="site-pct">{{pct(s.downloads, report.totals.downloads)}}</div>
+          </div>
+        </div>
+        <div class="card-right">
+          <div class="pie-title">下載來源 app</div>
+          <div id="chart-app-card"></div>
+        </div>
+      </div>
+      <p class="card-footer-line text-muted">
+        感謝魯地圖作者與鏡像站志工 · {{pct(report.totals.taiwan, report.totals.downloads)}} 來自台灣 · rudymap.tw/reports/{{report.period}}
+      </p>
+    </div>
+
+    <div v-else class="container my-4">
+      <h1 class="h3">魯地圖季度報告 {{report.period}}</h1>
+      <p class="text-muted">
+        {{report.start}} – {{report.end}} (台灣時間) ·
+        <a href="/reports">所有報告</a>
+      </p>
+      <div v-if="report.partial" class="alert alert-warning">這一期還沒結束，數字會持續變動。</div>
+
+      <div class="row text-center my-4">
+        <div class="col-md-4 mb-3">
+          <div class="kpi">{{fmt(report.totals.per_week)}}</div>
+          <div>每週平均下載次數</div>
+          <small v-if="report.previous" class="text-muted">{{change(report.totals.per_week, report.previous.per_week)}} vs {{report.previous.period}}</small>
+        </div>
+        <div class="col-md-4 mb-3">
+          <div class="kpi">{{pct(report.totals.fri_to_sun, report.totals.downloads)}}</div>
+          <div>集中在週五到週日</div>
+          <small class="text-muted">山友出發前下載或更新地圖<span v-if="report.previous">；{{points(report.totals.fri_to_sun / report.totals.downloads, report.previous.fri_to_sun / report.previous.downloads)}} vs {{report.previous.period}}</span></small>
+        </div>
+        <div class="col-md-4 mb-3">
+          <div class="kpi">{{pct(report.totals.taiwan, report.totals.downloads)}}</div>
+          <div>來自台灣</div>
+          <small v-if="report.previous" class="text-muted">每週 {{fmt(Math.round(weekly(report.totals.taiwan, report.totals)))}} 次，{{change(weekly(report.totals.taiwan, report.totals), weekly(report.previous.taiwan, report.previous))}} vs {{report.previous.period}}</small>
+        </div>
+      </div>
+
+      <h2 class="h5 mt-4">鏡像站</h2>
+      <p>
+        魯地圖的檔案由志工架設的鏡像站免費提供下載，rudymap.tw 只負責分流。
+        各站分屬不同的網路與 CDN，任何一站故障時，分流器會自動改派到其他站，下載不中斷。
+      </p>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>鏡像站</th>
+              <th>平台</th>
+              <th class="text-end">本期下載</th>
+              <th class="text-end">占比</th>
+              <th class="text-end">本期派送量</th>
+              <th class="text-end">累計轉址</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="s in report.by_site" :key="s.key">
+              <td>
+                <a v-if="s.url" :href="s.url">{{s.key}}</a><span v-else>{{s.key}}</span>
+              </td>
+              <td class="text-muted">{{s.platform}}</td>
+              <td class="text-end">{{fmt(s.downloads)}}</td>
+              <td class="text-end">{{pct(s.downloads, report.totals.downloads)}}</td>
+              <td class="text-end">{{tb(s.bytes)}} TB</td>
+              <td class="text-end">
+                <span v-if="s.cumulative">{{fmt(s.cumulative.downloads)}}<br><small class="text-muted">自 {{s.cumulative.since}}</small></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="h5 mt-4">圖資作者</h2>
+      <p>
+        感謝魯地圖作者 Rudy Chung 持續更新圖資：正式版每週四發布，另有每日建置的 daily drops (測試版)。
+      </p>
+
+      <h2 class="h5 mt-4">每週下載</h2>
+      <div id="chart-week"></div>
+
+      <h2 class="h5 mt-4">下載來源 app</h2>
+      <div class="row align-items-center">
+        <div class="col-md-6"><div id="chart-app"></div></div>
+        <div class="col-md-6">
+          <p>
+            有 {{pct(report.totals.undisclosed, report.totals.downloads)}} 的下載來自沒有在 User-Agent 標示名稱的 app，我們無法得知是哪一個。歡迎 app 開發者參考
+            <a href="/developers#app-user-agent">User-Agent 規範</a>，下一期就能出現在這張圖上。已知部分台灣山友常用的 app 並未經過分流器，它們的下載不在這張表上。
+          </p>
+          <p v-if="(gtsDownloads || report.totals.gts_checks) && report.method === 'dedup'" class="small text-muted">
+            綠野遊蹤會先向分流器檢查檔案有沒有更新，檢查不算下載；本期檢查 {{fmt(report.totals.gts_checks)}} 次，詳見 <a href="https://github.com/outdoorsafetylab/rudy-balancer/issues/21">rudy-balancer#21</a>。
+          </p>
+          <p v-else-if="(gtsDownloads || report.totals.gts_checks) && report.method === 'mixed'" class="small text-muted">
+            綠野遊蹤會先向分流器檢查檔案有沒有更新：2026-09-25 起的紀錄，檢查不算下載，本期檢查 {{fmt(report.totals.gts_checks)}} 次；之前的紀錄依實測換算。詳見 <a href="https://github.com/outdoorsafetylab/rudy-balancer/issues/21">rudy-balancer#21</a>。
+          </p>
+          <p v-else-if="gtsDownloads" class="small text-muted">
+            綠野遊蹤的下載次數已依實測換算，詳見 <a href="https://github.com/outdoorsafetylab/rudy-balancer/issues/21">rudy-balancer#21</a>。
+          </p>
+          <p v-if="report.totals.dalvik_oruxmaps_files" class="small text-muted">
+            「未知 (Android 系統預設)」的 {{fmt(report.totals.dalvik)}} 次下載中，有
+            {{pct(report.totals.dalvik_oruxmaps_files, report.totals.dalvik)}}
+            下載的正是 rudymap.tw 為 OruxMaps 提供的地圖、風格與高程檔，推測大多來自 OruxMaps。
+            這只是推定，沒有計入 OruxMaps；入口頁的 OruxMaps 連結自 2026-09-24 起帶有來源標記，之後的季度報告可直接辨識。
+          </p>
+          <table class="table table-sm">
+            <tbody>
+              <tr v-for="a in report.by_app" :key="a.key" :class="{'text-muted': isUndisclosed(a.key)}">
+                <td>{{appName(a)}}</td>
+                <td class="text-end">{{fmt(a.downloads)}}</td>
+                <td class="text-end">{{pct(a.downloads, report.totals.downloads)}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2 class="h5 mt-4">檔案類別</h2>
+      <div id="chart-category"></div>
+
+      <h2 class="h6 mt-4">計算方式</h2>
+      <ul class="text-muted small">
+        <li v-if="report.method === 'dedup'">下載次數由 rudymap.tw 分流器轉址到鏡像站的紀錄計算，已排除爬蟲與腳本。有些 app 下載一個檔案會向分流器請求好幾次，所以同一個匿名識別碼在 10 分鐘內請求同一個檔案只算一次<span v-if="report.totals.redirects">，本期 {{fmt(report.totals.redirects)}} 筆轉址紀錄計為 {{fmt(report.totals.downloads)}} 次下載</span>。識別碼每季更換，說明見<a href="/app/privacy">分流器隱私權說明</a>。app 的自動更新仍會計入，不等於使用人數。</li>
+        <li v-if="report.method === 'dedup' && report.previous && report.previous.no_client">{{report.previous.period}} 的紀錄大多還沒有匿名識別碼，仍依實測的各 app 平均每次下載請求數換算，與本期的計算方式不同。</li>
+        <li v-if="report.method === 'mixed'">下載次數由 rudymap.tw 分流器轉址到鏡像站的紀錄計算，已排除爬蟲與腳本。有些 app 下載一個檔案會向分流器請求好幾次：2026-09-25 起的紀錄，同一個匿名識別碼在 10 分鐘內請求同一個檔案只算一次；之前的紀錄沒有識別碼，依實測的各 app 平均每次下載請求數換算<span v-if="report.totals.redirects">。本期 {{fmt(report.totals.redirects)}} 筆轉址紀錄計為 {{fmt(report.totals.downloads)}} 次下載</span>。app 的自動更新仍會計入，不等於使用人數。</li>
+        <li v-if="!report.method || report.method === 'factor'">下載次數由 rudymap.tw 分流器轉址到鏡像站的紀錄換算而來，已排除爬蟲與腳本。有些 app 下載一個檔案會向分流器請求好幾次，我們依近期實測的各 app 平均每次下載請求數換算<span v-if="report.totals.redirects">，本期 {{fmt(report.totals.redirects)}} 筆轉址紀錄約合 {{fmt(report.totals.downloads)}} 次下載</span>。app 的自動更新仍會計入，不等於使用人數。</li>
+        <li>下載來源 app 依 User-Agent 與 app 專用的檔案格式辨識，規則見<a href="/developers#app-user-agent">開發者整合</a>；不符合任何規則的歸在「未知」。</li>
+        <li>每週平均 = 本期下載次數 ÷ 本期天數 × 7。每週圖以週一為一週的開始，頭尾兩週可能不滿七天。</li>
+        <li>直接連到鏡像站的下載不經過分流器，不在統計內，所以志工實際的派送量比這裡更多。</li>
+        <li>派送量以每次下載一份完整檔案估算。</li>
+        <li>累計轉址是各站的轉址計數，自開始有紀錄的日期起算 (最早 2022-08-02)，以 UTC 日期計，沒有換算成下載次數，且包含爬蟲。</li>
+        <li>資料產生於 {{report.generated}}，產生方式見 <a href="https://github.com/outdoorsafetylab/rudy-balancer/tree/master/tools/report">tools/report</a>。</li>
+      </ul>
+    </div>
+  </main>
+  <footer class="container text-muted small text-center my-4">
+    &copy; 2022&ndash;<span id="year">2026</span> <a href="https://rudymap.tw/">魯地圖</a> &middot;
+    <a href="https://outdoorsafetylab.org/">Outdoor Safety Lab</a> &middot;
+    <a href="/app/privacy">隱私權政策</a> &middot;
+    <a href="https://github.com/outdoorsafetylab/rudy-balancer">GitHub</a><span id="version"></span>
+  </footer>
+  <script>
+    // Same footer as the portal: this year, and the deployed version from /v1/version.
+    document.getElementById("year").textContent = new Date().getFullYear();
+    fetch("/v1/version").then((r) => r.json()).then((v) => {
+      const version = v.tag || v.commit;
+      if (version) document.getElementById("version").textContent = " \u00b7 (" + version + ")";
+    }).catch(() => {});
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.45/dist/vue.global.prod.js"
+    integrity="sha384-K2FjvpG1y48yCE+7CBPhnKc16ShPmT3dlNwvoA3dhjV18+L5ugI0P8PWPvdjm/Fa"
+    crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
+  <script>
+    // Categories the report assigns itself. Registered apps bring their own
+    // name in the report data (config/downstreams.yaml).
+    const APP_NAMES = {
+      garmin: 'Garmin 裝置 / BaseCamp',
+      browser: '網頁瀏覽器',
+      ios_other: '其他 iOS app',
+      undisclosed_mozilla: '未知 (簡化的 Mozilla/5.0)',
+      undisclosed_dalvik: '未知 (Android 系統預設)',
+      undisclosed_dlmanager: '未知 (Android 下載管理員)',
+      undisclosed_dart: '未知 (Flutter / Dart)',
+      undisclosed_runner: '未知 (Flutter iOS)',
+      other: '其他',
+    };
+    const CATEGORY_NAMES = {
+      bundle: '三合一整合包',
+      map: '離線地圖',
+      style: '風格主題',
+      dem: '高程檔',
+      installer: 'Windows 安裝程式',
+      legend: '圖例',
+      poi: '興趣點',
+    };
+    const UNKNOWN = '未知 app';
+    const OTHER = '其他';
+    const UNKNOWN_COLOR = '#adb5bd';
+    const OTHER_COLOR = '#dee2e6';
+    const APP_COLORS = ['#3a4280', '#28a745', '#fd7e14', '#6f42c1', '#17a2b8', '#e83e8c', '#ffc107', '#20c997'];
+    // The same whitelist server/router.go routes by.
+    const PERIOD = /^[0-9]{4}-(Q[1-4]|H[12]|Y)$/;
+
+    Vue.createApp({
+      data() {
+        const params = new URLSearchParams(location.search);
+        return {
+          period: location.pathname.replace(/^\/reports\//, '').replace(/\/$/, ''),
+          card: params.get('card') === '1',
+          report: null,
+          error: '',
+        };
+      },
+      computed: {
+        // Every period with 綠野遊蹤 downloads says how its okhttp/ requests
+        // were handled (rudy-balancer#21).
+        gtsDownloads() {
+          const gts = (this.report.by_app || []).find((a) => a.key === 'gts');
+          return gts ? gts.downloads : 0;
+        },
+      },
+      mounted() {
+        if (!PERIOD.test(this.period)) {
+          this.error = '找不到這一期的報告。';
+          return;
+        }
+        fetch('/reports/' + this.period + '.json', { cache: 'no-cache' })
+          .then((res) => {
+            if (!res.ok) throw new Error(String(res.status));
+            return res.json();
+          })
+          .then((data) => {
+            this.report = data;
+            document.title = '魯地圖季度報告 ' + this.period + ' - 魯地圖分流器';
+            this.$nextTick(() => {
+              google.charts.load('current', { packages: ['corechart'] });
+              google.charts.setOnLoadCallback(() => this.draw());
+            });
+          })
+          .catch(() => { this.error = '找不到這一期的報告。'; });
+      },
+      methods: {
+        // Every undisclosed client folds into one slice so the pie names apps,
+        // not HTTP libraries; the table beside it keeps the breakdown. The
+        // unnamed buckets and slices too thin to see fold into one 其他 slice
+        // here, rather than through the chart's residue slice, so the legend
+        // never shows 其他 twice.
+        appSlices() {
+          const slices = [];
+          let unknown = 0;
+          let other = 0;
+          // Low enough that small but named apps keep their own slice.
+          const minimum = this.report.totals.downloads * 0.001;
+          for (const a of this.report.by_app) {
+            if (this.isUndisclosed(a.key)) {
+              unknown += a.downloads;
+            } else if (a.key === 'other' || a.key === 'ios_other' || a.downloads < minimum) {
+              other += a.downloads;
+            } else {
+              slices.push({ name: this.appName(a), downloads: a.downloads });
+            }
+          }
+          slices.sort((x, y) => y.downloads - x.downloads);
+          if (other > 0) slices.push({ name: OTHER, downloads: other });
+          slices.push({ name: UNKNOWN, downloads: unknown });
+          return slices;
+        },
+        drawAppPie(elementId, options) {
+          const slices = this.appSlices();
+          const data = google.visualization.arrayToDataTable([
+            ['App', '下載次數'],
+            ...slices.map((s) => [s.name, s.downloads]),
+          ]);
+          const colors = {};
+          slices.forEach((s, i) => {
+            colors[i] = s.name === UNKNOWN
+              ? { color: UNKNOWN_COLOR, offset: 0.12 }
+              : s.name === OTHER
+                ? { color: OTHER_COLOR }
+                : { color: APP_COLORS[i % APP_COLORS.length] };
+          });
+          new google.visualization.PieChart(document.getElementById(elementId)).draw(data, {
+            slices: colors,
+            pieSliceText: 'percentage',
+            // appSlices already folded the thin slices into 其他.
+            sliceVisibilityThreshold: 0,
+            backgroundColor: 'transparent',
+            ...options,
+          });
+        },
+        draw() {
+          if (this.card) {
+            this.drawAppPie('chart-app-card', {
+              width: 520, height: 330, legend: { position: 'right', textStyle: { fontSize: 16 } },
+              chartArea: { left: 0, top: 10, width: '100%', height: '90%' },
+            });
+            return;
+          }
+          const week = google.visualization.arrayToDataTable([
+            ['週', '下載次數', { role: 'annotation' }],
+            ...this.report.by_week.map((w) => [w.key.slice(5), w.downloads, w.days < 7 ? w.days + ' 天' : null]),
+          ]);
+          new google.visualization.ColumnChart(document.getElementById('chart-week')).draw(week, {
+            height: 300, legend: { position: 'none' }, vAxis: { minValue: 0 },
+            colors: ['#3a4280'], backgroundColor: 'transparent',
+          });
+          this.drawAppPie('chart-app', { height: 360, legend: { position: 'right' } });
+          const category = google.visualization.arrayToDataTable([
+            ['類別', '下載次數'],
+            ...this.report.by_category.map((c) => [CATEGORY_NAMES[c.key] || c.key, c.downloads]),
+          ]);
+          new google.visualization.BarChart(document.getElementById('chart-category')).draw(category, {
+            height: 300, legend: { position: 'none' }, hAxis: { minValue: 0 },
+            colors: ['#3a4280'], backgroundColor: 'transparent',
+          });
+        },
+        fmt(n) {
+          return n.toLocaleString('zh-TW');
+        },
+        tb(bytes) {
+          return (bytes / 1e12).toFixed(1);
+        },
+        pct(part, whole) {
+          return whole ? (part * 100 / whole).toFixed(1) + '%' : '–';
+        },
+        // A period total as a weekly rate, on the same footing as per_week:
+        // periods differ in length (a quarter is 90 to 92 days), so totals
+        // don't compare. Unrounded, so a change computed from two of them
+        // rounds only once; files generated before `days` existed fall back
+        // to per_week's own ratio.
+        weekly(part, totals) {
+          if (totals.days) return part * 7 / totals.days;
+          return totals.downloads ? part * totals.per_week / totals.downloads : 0;
+        },
+        // The change in a share, in percentage points: "+2.1 個百分點".
+        points(now, before) {
+          if (!before) return '–';
+          const d = (now - before) * 100;
+          return (d >= 0 ? '+' : '') + d.toFixed(1) + ' 個百分點';
+        },
+        change(now, before) {
+          if (!before) return '–';
+          const d = (now - before) * 100 / before;
+          return (d >= 0 ? '+' : '') + d.toFixed(1) + '%';
+        },
+        appName(a) {
+          return a.name || APP_NAMES[a.key] || a.key;
+        },
+        isUndisclosed(key) {
+          return key.indexOf('undisclosed_') === 0;
+        },
+      },
+    }).mount('#app');
+  </script>
+</body>
+
+</html>
