@@ -68,11 +68,37 @@ resource "google_bigquery_dataset_iam_member" "redirects_sink" {
 
 # ---------------------------------------------------------------- images
 
+# Every build pushes its own rudy-balancer:$BUILD_ID (#91): one per master merge, two per v* tag
+# (one per production service). Keep the 30 most recent (about the last ten releases, so every
+# rollback target is still here) and delete the rest once they are 30 days old (#92). KEEP wins
+# over DELETE. The health check job runs a production digest, which is always among the newest;
+# the digest in var.healthcheck_image is only used to create the job (its image is ignored after).
+# Dry run first: it logs what would be deleted without deleting; turn it off once read back.
 resource "google_artifact_registry_repository" "balancer" {
   repository_id = "rudy-balancer"
   location      = var.region
   format        = "DOCKER"
-  depends_on    = [google_project_service.balancer]
+
+  cleanup_policy_dry_run = true
+
+  cleanup_policies {
+    id     = "keep-recent"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 30
+    }
+  }
+
+  cleanup_policies {
+    id     = "delete-old"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "2592000s" # 30 days
+    }
+  }
+
+  depends_on = [google_project_service.balancer]
 }
 
 # ---------------------------------------------------------------- identities
