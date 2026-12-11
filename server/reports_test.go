@@ -62,7 +62,7 @@ func TestReportRoutes(t *testing.T) {
 	}
 	// Anything else below /reports is not ours: no route, so it goes to the
 	// root handler like any other path of Rudy Map's site.
-	for _, path := range []string{"/reports/2026-Q5", "/reports/report.html", "/reports/2026-Q3/", "/reports/x.json"} {
+	for _, path := range []string{"/reports/2026-Q5", "/reports/report.html", "/reports/x.json"} {
 		var match mux.RouteMatch
 		if r.Match(httptest.NewRequest("GET", path, nil), &match) && match.Route != nil {
 			t.Errorf("%s matched a route, want none", path)
@@ -85,6 +85,10 @@ func TestReportPageOpenGraph(t *testing.T) {
 		if !strings.Contains(body, tag) {
 			t.Errorf("missing %s", tag)
 		}
+	}
+	head0 := body[:strings.Index(body, "</head>")]
+	if !strings.Contains(head0, `<meta property="og:description" content="2026-07-01 至 2026-09-30，每週平均下載 1486 次，49.1% 集中在週五到週日。`) {
+		t.Error("og:description missing from the head")
 	}
 	if strings.Contains(body, "evil.example") {
 		t.Error("the request's Host reached the page")
@@ -130,5 +134,26 @@ func TestMetaTagEscapes(t *testing.T) {
 	want := `<meta property="og:title" content="a&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt;">`
 	if got != want {
 		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+// The old site's 301 keeps a trailing slash after the period; it lands on the
+// page, query kept.
+func TestReportPageTrailingSlash(t *testing.T) {
+	r := reportRouter(t)
+	w := get(r, "", "/reports/2026-Q3/?card=1")
+	if w.Code != http.StatusMovedPermanently || w.Header().Get("Location") != "/reports/2026-Q3?card=1" {
+		t.Errorf("status %d, Location %q; want 301 to /reports/2026-Q3?card=1", w.Code, w.Header().Get("Location"))
+	}
+}
+
+// A period's data file that does not exist is a 404, not the portal page.
+func TestReportFilesMissing(t *testing.T) {
+	r := reportRouter(t)
+	for _, path := range []string{"/reports/2099-Q1.json", "/reports/2099-Q1.png"} {
+		w := get(r, "", path)
+		if w.Code != http.StatusNotFound {
+			t.Errorf("%s: status %d, want 404", path, w.Code)
+		}
 	}
 }

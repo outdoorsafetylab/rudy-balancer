@@ -26,8 +26,33 @@ const (
 func addReportRoutes(r *mux.Router, webroot *webrootHandler) {
 	r.Path("/reports").Handler(webroot)
 	r.Path("/reports/").Handler(webroot)
-	r.Path("/reports/{file:index\\.json|" + reportPeriod + "\\.(?:json|png)}").Handler(webroot)
+	r.Path("/reports/{file:index\\.json|" + reportPeriod + "\\.(?:json|png)}").Handler(&reportFileHandler{webroot: webroot})
 	r.Path("/reports/{period:" + reportPeriod + "}").Handler(&reportHandler{path: webroot.path})
+	// The old site's links keep whatever followed the period, a trailing
+	// slash included; the page lives at the URL without it.
+	r.Path("/reports/{period:" + reportPeriod + "}/").HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		target := "/reports/" + mux.Vars(r)["period"]
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently)
+	})
+}
+
+// reportFileHandler serves a report's data file, or a 404 when it is missing:
+// the webroot handler would answer a missing file with the portal page, a
+// 200 that a JSON reader or a link preview would take for the file.
+type reportFileHandler struct {
+	webroot *webrootHandler
+}
+
+func (h *reportFileHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	st, err := os.Stat(filepath.Join(h.webroot.path, "reports", mux.Vars(r)["file"]))
+	if err != nil || !st.Mode().IsRegular() {
+		http.NotFound(w, r)
+		return
+	}
+	h.webroot.ServeHTTP(w, r)
 }
 
 // reportHandler serves one period's page with that period's Open Graph tags.

@@ -37,7 +37,20 @@ http.server.ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()
 EOF
 server=$!
 trap 'kill $server 2>/dev/null' EXIT
-until curl -s -o /dev/null "http://127.0.0.1:$port/reports/$period.json"; do sleep 0.2; done
+# Wait for this server, not just any answer on the port: it must still be
+# running and serve this period's own JSON byte for byte. Another service on
+# the port, or a server that failed to start, stops here before Chrome
+# overwrites the PNG.
+json="$repo/webroot/reports/$period.json"
+for _ in $(seq 50); do
+    kill -0 "$server" 2>/dev/null || { echo "local server exited (is port $port taken? set PORT)" >&2; exit 1; }
+    if curl -sf "http://127.0.0.1:$port/reports/$period.json" | cmp -s - "$json"; then
+        ready=1
+        break
+    fi
+    sleep 0.2
+done
+[ -n "${ready:-}" ] || { echo "port $port is not serving $json (set PORT)" >&2; exit 1; }
 
 "$chrome" --headless --disable-gpu --hide-scrollbars --user-data-dir="$(mktemp -d)" \
     --window-size=1200,630 --virtual-time-budget=8000 --screenshot="$out" \
