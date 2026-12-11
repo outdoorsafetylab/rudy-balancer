@@ -12,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
     crossorigin="anonymous"></script>
-  <link href="/app/app.css?v=4" rel="stylesheet">
+  <link href="/app/app.css?v=5" rel="stylesheet">
 </head>
 
 <body class="bg-light">
@@ -51,7 +51,7 @@
         <a class="btn btn-outline-secondary btn-sm" href="#web-pmtiles" data-pick="web-pmtiles">向量版 PMTiles (測試中)</a>
       </div>
       <section data-kind="web-tiles">
-        <h2 class="h5 mt-4" id="web-tiles">線上圖磚</h2>
+        <h2 class="h5 mt-4" id="web-tiles">線上圖磚<a class="heading-anchor" href="#web-tiles" aria-label="這一段的連結">#</a></h2>
         <p><a href="https://tiles.rudymap.tw/">tiles.rudymap.tw</a> 把魯地圖的 Mapsforge 地圖畫成圖磚。圖磚網址從 tilejson 取得：</p>
         <pre><code>https://tiles.rudymap.tw/tilejson</code></pre>
         <p>tilejson 的 <code>tiles</code> 是 256 px 的圖磚，<code>tiles_2x</code> 是給高解析度螢幕的 512 px 版本；<code>attribution</code> 是出處標示。</p>
@@ -61,10 +61,10 @@ L.tileLayer(tj.tiles[0].replace(/\.png$/, "{r}.png"), { attribution: tj.attribut
         <p>MapLibre：</p>
         <pre><code>map.addSource("rudy", { type: "raster", url: "https://tiles.rudymap.tw/tilejson", tileSize: 256 });
 map.addLayer({ id: "rudy", type: "raster", source: "rudy" });</code></pre>
-        <h3 class="h6 mt-3">速度與自架快取</h3>
+        <h3 class="h6 mt-3" id="web-tiles-cache">速度與自架快取<a class="heading-anchor" href="#web-tiles-cache" aria-label="這一段的連結">#</a></h3>
         <p>tiles.rudymap.tw 是圖磚的來源，不保證速度與可用性，沒有 SLA，也沒有備援入口。要把圖放進網站或服務、給很多人看，而且需要穩定速度的，請自己架 CDN 或快取伺服器，以 tiles.rudymap.tw 為來源，讓使用者連到你的 CDN。</p>
         <p>帶版本號的圖磚網址內容不會再變，回應是 <code>Cache-Control: public, max-age=31536000, immutable</code>，可以一直快取。tilejson 快取 5 分鐘，<code>latest</code> 網址快取一天；請沿用回應的快取時間，不要拉長。</p>
-        <h3 class="h6 mt-3">使用規則</h3>
+        <h3 class="h6 mt-3" id="web-tiles-terms">使用規則<a class="heading-anchor" href="#web-tiles-terms" aria-label="這一段的連結">#</a></h3>
         <ul>
           <li>網頁本身不用設定 <code>User-Agent</code>。自己架的快取伺服器或後端程式來抓圖磚時，請帶上名稱、版本和聯絡網址，例如 <code>MySite/1.0 (+https://example.com/)</code>，魯地圖或圖磚服務有重大變更或故障時，我們才通知得到你。</li>
           <li>版本號不要寫死在網址裡。每週更新後，舊版號的圖磚會回 404，請重新讀 tilejson，或改用 <code>latest</code>。</li>
@@ -73,7 +73,7 @@ map.addLayer({ id: "rudy", type: "raster", source: "rudy" });</code></pre>
         </ul>
       </section>
       <section data-kind="web-pmtiles">
-        <h2 class="h5 mt-4" id="web-pmtiles">向量版 PMTiles (測試中)</h2>
+        <h2 class="h5 mt-4" id="web-pmtiles">向量版 PMTiles (測試中)<a class="heading-anchor" href="#web-pmtiles" aria-label="這一段的連結">#</a></h2>
         <div class="alert alert-warning py-2" role="note">向量版還在測試，檔案與樣式的內容可能隨時調整。</div>
         <p>向量版是 PMTiles 格式，用 MapLibre 畫。每個地區有自己的地圖檔，多數地區另有高程檔，樣式所有地區共用一份；每週發布。各地區的檔名見 <a href="https://rudymap.tw/v1/rudymap_regions.json"><code>rudymap_regions.json</code></a>，不要從台灣的檔名推。以台灣為例：</p>
         <ul>
@@ -118,7 +118,7 @@ new maplibregl.Map({ container: "map", style,
         <p>樣式 zip 放在自己的網站，每週要跟著地圖檔一起更新。檔名固定、內容每週會換，要避免瀏覽器用到上週的快取：<code>style.json</code> 照範例用 <code>fetch(url, { cache: "no-cache" })</code> 讀；sprite 是 MapLibre 自己讀的，請讓你的網站對它回 <code>Cache-Control: no-cache</code>，或在 <code>style.sprite</code> 的網址加上跟著版本變的參數 (例如 <code>?v=</code> 加上 <code>version.txt</code> 的內容)。</p>
         <p>地圖開著時，如果讀取開始失敗 (那一站壞了或被排除)，請重新問一次分流器，用它轉到的新網址重建地圖檔和高程檔的來源。</p>
         <p>要把地圖檔也放在自己的網站，伺服器要支援 HTTP Range 請求，網頁在別的網域時要開 CORS。</p>
-        <h3 class="h6 mt-3">版本與圖層開關</h3>
+        <h3 class="h6 mt-3" id="web-pmtiles-versions">版本與圖層開關<a class="heading-anchor" href="#web-pmtiles-versions" aria-label="這一段的連結">#</a></h3>
         <p>台灣的地圖檔 metadata 的 <code>version</code>、樣式 metadata 的 <code>taiwan-topo:version</code> 和 <code>version.txt</code> 相同，就是同一週的地圖和樣式。發版後鏡像站還在同步時，可能拿到不同週的地圖檔和樣式，這時請保留手上的版本，稍後再下載一次。台灣以外的地區各有建置時程，地圖檔的 <code>version</code> 本來就跟樣式不同。地圖檔 metadata 的 <code>taiwan-topo:dem_version</code> 是同地區高程檔的內容版本，只在高程改變時才變，沒變就不必重新下載高程檔。</p>
         <p>樣式 metadata 的 <code>taiwan-topo:overlays</code> 列出各個開關和它打開的分類，<code>taiwan-topo:style-cats</code> 是一直開著的分類，每個圖層的 <code>metadata["taiwan-topo:cats"]</code> 列出它需要的分類。需要的分類都開著，圖層才顯示，和魯地圖 Mapsforge 主題的選單相同。不做圖層開關的應用程式照樣式原樣畫即可。</p>
       </section>
@@ -132,7 +132,7 @@ new maplibregl.Map({ container: "map", style,
         <a class="btn btn-outline-secondary btn-sm" href="#app-pmtiles" data-pick="app-pmtiles">向量版 PMTiles (測試中)</a>
       </div>
       <section data-kind="app-tiles">
-        <h2 class="h5 mt-4" id="app-tiles">線上圖磚</h2>
+        <h2 class="h5 mt-4" id="app-tiles">線上圖磚<a class="heading-anchor" href="#app-tiles" aria-label="這一段的連結">#</a></h2>
         <p><a href="https://tiles.rudymap.tw/">tiles.rudymap.tw</a> 把魯地圖的 Mapsforge 地圖畫成圖磚。圖磚網址從 <code>https://tiles.rudymap.tw/tilejson</code> 取得：<code>tiles</code> 是 256 px 的圖磚，<code>tiles_2x</code> 是給高解析度螢幕的 512 px 版本，<code>attribution</code> 是出處標示。不讀 tilejson 的程式可以用 <code>https://tiles.rudymap.tw/latest/{z}/{x}/{y}.png</code> (高解析度換成 <code>@2x.png</code>)。</p>
         <ul>
           <li>請照<a href="#app-user-agent">User-Agent 那段的格式</a>帶 <code>User-Agent</code>。</li>
@@ -143,7 +143,7 @@ new maplibregl.Map({ container: "map", style,
         </ul>
       </section>
       <section data-kind="app-mapsforge">
-        <h2 class="h5 mt-4" id="app-mapsforge">Mapsforge 離線地圖</h2>
+        <h2 class="h5 mt-4" id="app-mapsforge">Mapsforge 離線地圖<a class="heading-anchor" href="#app-mapsforge" aria-label="這一段的連結">#</a></h2>
         <p>魯地圖原本就是 Mapsforge 地圖，手機應用程式最常用的是這一套。每週發布，以台灣為例：</p>
         <div class="table-responsive">
           <table class="table table-sm">
@@ -167,7 +167,7 @@ new maplibregl.Map({ container: "map", style,
           </table>
         </div>
         <p>其他地區的檔名，請讀 <a href="https://rudymap.tw/v1/rudymap_regions.json"><code>https://rudymap.tw/v1/rudymap_regions.json</code></a>，不要從台灣的檔名推：各地區的 Mapsforge 地圖、PMTiles 地圖檔與高程檔命名各不相同，也有地區沒有高程檔。清單列出每個地區的範圍、檔案，以及共用的主題與向量版樣式，隨台灣每週發版更新；它也經分流器轉址，請快取，不要每次開啟應用程式都讀。</p>
-        <h3 class="h6 mt-3">在應用程式裡顯示</h3>
+        <h3 class="h6 mt-3" id="app-mapsforge-display">在應用程式裡顯示<a class="heading-anchor" href="#app-mapsforge-display" aria-label="這一段的連結">#</a></h3>
         <ol>
           <li>依<a href="#app-download">下載規則</a>下載地圖、主題，要地形陰影再加高程檔，各自解開。</li>
           <li>主題要整個資料夾一起放：主題 XML (例如 <code>MOI_OSM.xml</code>，輕量版是 <code>MOI_OSM_Lite.xml</code>) 用相對路徑讀旁邊的圖示資料夾，只留 XML 會畫不出圖示。三合一包的 <code>mapthemes/</code> 已經是這個樣子。</li>
@@ -178,7 +178,7 @@ new maplibregl.Map({ container: "map", style,
         <p>主題 zip 裡的 <code>MOI_OSM.pdf</code>、<code>MOI_OSM.png</code> 是圖例。主題內建的選單 (例如步道、等高線間距) 由應用程式依 XML 的 <code>stylemenu</code> 呈現；不做選單的應用程式照預設畫即可。</p>
       </section>
       <section data-kind="app-pmtiles">
-        <h2 class="h5 mt-4" id="app-pmtiles">向量版 PMTiles (測試中)</h2>
+        <h2 class="h5 mt-4" id="app-pmtiles">向量版 PMTiles (測試中)<a class="heading-anchor" href="#app-pmtiles" aria-label="這一段的連結">#</a></h2>
         <div class="alert alert-warning py-2" role="note">向量版還在測試，檔案與樣式的內容可能隨時調整。</div>
         <p>向量版是 PMTiles 格式，用 MapLibre 畫。每個地區有自己的地圖檔，多數地區另有高程檔，樣式所有地區共用一份；每週發布。各地區的檔名見 <a href="https://rudymap.tw/v1/rudymap_regions.json"><code>rudymap_regions.json</code></a>，不要從台灣的檔名推。以台灣為例：</p>
         <ul>
@@ -198,12 +198,12 @@ new maplibregl.Map({ container: "map", style,
           <li>地圖檔 metadata 的 <code>attribution</code> 是 HTML (含連結)，原生畫面請先轉成純文字，或自行處理連結。</li>
         </ul>
         <p>也可以不下載地圖檔，線上分段讀：地圖檔和高程檔先對 <code>rudymap.tw</code> 發一次 <code>HEAD</code>，之後的分段都直接讀它轉到的鏡像站網址 (<code>pmtiles://https://…</code>)，讀取開始失敗時再問一次分流器。應用程式的請求不帶 <code>Origin</code>，每次經分流器都可能分到另一站、接到另一份檔。樣式、字形與圖示照樣用解開的 zip。線上讀沒有訊號就看不到，要在山上用請下載。</p>
-        <h3 class="h6 mt-3">版本與圖層開關</h3>
+        <h3 class="h6 mt-3" id="app-pmtiles-versions">版本與圖層開關<a class="heading-anchor" href="#app-pmtiles-versions" aria-label="這一段的連結">#</a></h3>
         <p>台灣的地圖檔 metadata 的 <code>version</code>、樣式 metadata 的 <code>taiwan-topo:version</code> 和 <code>version.txt</code> 相同，就是同一週的地圖和樣式。發版後鏡像站還在同步時，可能拿到不同週的地圖檔和樣式，這時請保留手上的版本，稍後再下載一次。台灣以外的地區各有建置時程，地圖檔的 <code>version</code> 本來就跟樣式不同。地圖檔 metadata 的 <code>taiwan-topo:dem_version</code> 是同地區高程檔的內容版本，只在高程改變時才變，沒變就不必重新下載高程檔。</p>
         <p>樣式 metadata 的 <code>taiwan-topo:overlays</code> 列出各個開關和它打開的分類，<code>taiwan-topo:style-cats</code> 是一直開著的分類，每個圖層的 <code>metadata["taiwan-topo:cats"]</code> 列出它需要的分類。需要的分類都開著，圖層才顯示，和魯地圖 Mapsforge 主題的選單相同。不做圖層開關的應用程式照樣式原樣畫即可。</p>
       </section>
       <section data-detail data-kinds="app-mapsforge app-pmtiles">
-        <h2 class="h5 mt-4" id="app-download">從分流器下載檔案</h2>
+        <h2 class="h5 mt-4" id="app-download">從分流器下載檔案<a class="heading-anchor" href="#app-download" aria-label="這一段的連結">#</a></h2>
         <p>
           檔案的網址是 <code>https://rudymap.tw/v1/&lt;檔名&gt;</code>。分流器不送檔案，只回 302 轉址到一個鏡像站，並留下一筆轉址紀錄。
         </p>
@@ -214,7 +214,7 @@ new maplibregl.Map({ container: "map", style,
             <li><strong>先確認空間。</strong>解開 zip 時要同時放 zip 與解出的檔，大約需要檔案兩倍的空間。</li>
         </ul>
         <p>同一個檔重複打 rudymap.tw，不但會留下重複的紀錄，每次還可能被派到不同的站。</p>
-        <h3 class="h6 mt-3" id="app-fallback">入口連不上時</h3>
+        <h3 class="h6 mt-3" id="app-fallback">入口連不上時<a class="heading-anchor" href="#app-fallback" aria-label="這一段的連結">#</a></h3>
         <ol>
           <li><code>rudymap.tw</code>：連不上 (DNS 查不到、連線失敗、逾時) 或回 5xx 才換下一個。只看狀態碼即可，<code>HEAD</code> 也適用。</li>
           <li><code>rudy.oslab.tw</code>：路徑不變，重試一次。兩個入口都回 502 時，多半是這次沒有可用的鏡像站 (見<a href="/deployment#failures">失效模式</a>)，兩個入口轉到的是同一批站，請保留手上的版本稍後再試，不必往下一步。</li>
@@ -223,7 +223,7 @@ new maplibregl.Map({ container: "map", style,
         <p>轉址到鏡像站之後的失敗不必換入口：兩個入口轉到的是同一批鏡像站。</p>
       </section>
       <section data-detail data-kinds="app-mapsforge app-pmtiles app-tiles">
-        <h2 class="h5 mt-4" id="app-user-agent">User-Agent：請標示應用程式名稱</h2>
+        <h2 class="h5 mt-4" id="app-user-agent">User-Agent：請標示應用程式名稱<a class="heading-anchor" href="#app-user-agent" aria-label="這一段的連結">#</a></h2>
         <p>
           我們每季公開<a href="/reports">季度報告</a>，列出各應用程式的下載量。報告靠 <code>User-Agent</code> 辨識下載來自哪個應用程式。如果只帶著 <code>Dalvik/2.1.0</code>、<code>Dart/3.5</code> 這類函式庫或系統的預設值，我們就認不出是哪個應用程式，有重大變更或故障時也無從通知。
         </p>
@@ -238,14 +238,14 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
           <li><code>聯絡網址</code>：網站或聯絡頁，有重大變更或故障時，我們可以通知你。</li>
           <li>後面可以接原本的系統資訊，例如 <code>wadi/v.7.03.17 Dalvik/2.1.0 (Linux; U; Android 16; ...)</code>。</li>
         </ul>
-        <h3 class="h6 mt-3">常見的漏網之魚</h3>
+        <h3 class="h6 mt-3" id="app-user-agent-pitfalls">常見的漏網之魚<a class="heading-anchor" href="#app-user-agent-pitfalls" aria-label="這一段的連結">#</a></h3>
         <ul>
           <li><strong>下載檔案的請求也要帶。</strong>應用程式裡常有不只一個 HTTP 元件：查詢更新用一個，實際下載大檔又用另一個 (背景下載、續傳用的函式庫)。只設定其中一個的話，真正的下載仍會是函式庫的預設值。請確認每一個會連到 rudymap.tw 的請求都帶同樣的名稱。</li>
           <li><strong>預設值認不出是哪個應用程式。</strong>iOS 原生的網路元件 (URLSession) 會把執行檔名稱放在 <code>User-Agent</code> 最前面，那常是專案內部代號 (Flutter 專案預設是 <code>Runner</code>)；Dart 的 <code>HttpClient</code> 預設是 <code>Dart/x.y</code>。兩種都請明確設定成應用程式的名稱。</li>
           <li><strong>不要只送 <code>Mozilla/5.0</code>。</strong>這看起來像瀏覽器，卻沒有任何可辨識的資訊。</li>
           <li><strong>OkHttp 4.7.2 的預設值會拿不到檔案。</strong><code>User-Agent</code> 是 <code>okhttp/4.7.2</code> 的請求，分流器不轉址、回 200 空內容，請務必設定應用程式的名稱。</li>
         </ul>
-        <h3 class="h6 mt-3">各平台設定方式</h3>
+        <h3 class="h6 mt-3" id="app-user-agent-platforms">各平台設定方式<a class="heading-anchor" href="#app-user-agent-platforms" aria-label="這一段的連結">#</a></h3>
         <ul>
           <li><strong>Android (OkHttp)</strong>：加一個 interceptor，<code>request.newBuilder().header("User-Agent", ua)</code>。</li>
           <li><strong>Android (HttpURLConnection)</strong>：<code>conn.setRequestProperty("User-Agent", ua)</code>。</li>
@@ -253,7 +253,7 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
           <li><strong>iOS (URLSession)</strong>：<code>configuration.httpAdditionalHeaders = ["User-Agent": ua]</code>；背景下載用的 session 也要設定。</li>
           <li><strong>Flutter / Dart</strong>：<code>HttpClient()..userAgent = ua</code>，或在 <code>package:http</code> 的請求加上標頭。</li>
         </ul>
-        <h3 class="h6 mt-3">目前辨識得出的應用程式</h3>
+        <h3 class="h6 mt-3" id="app-user-agent-known">目前辨識得出的應用程式<a class="heading-anchor" href="#app-user-agent-known" aria-label="這一段的連結">#</a></h3>
         <p>報告依下列規則辨識下載來源，先看下載的檔名、再看 <code>User-Agent</code> (例如瀏覽器下載 <code>.exe</code> 算 Garmin)；其餘歸在「未知」或「其他」。</p>
         <div class="table-responsive">
           <table class="table table-sm">
@@ -280,14 +280,14 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
     </section>
 
     <section data-for-pane="web app" data-shared>
-      <h2 class="h5 mt-4" id="report">讓季度報告認得你</h2>
+      <h2 class="h5 mt-4" id="report">讓季度報告認得你<a class="heading-anchor" href="#report" aria-label="這一段的連結">#</a></h2>
       <p>我們每季公開<a href="/reports">季度報告</a>，向架設鏡像站的志工與圖資作者說明魯地圖被怎麼使用，報告裡會列出各應用程式的下載量；魯地圖有重大變更或故障時，也靠它通知各網站和應用程式的開發者。</p>
       <ul>
         <li><strong>應用程式</strong>：照<a href="#app-user-agent">User-Agent 那段的格式</a>帶 <code>User-Agent</code>。</li>
         <li><strong>網頁</strong>：目前季度報告只依檔名與 <code>User-Agent</code> 分，瀏覽器的下載都算在「網頁瀏覽器」，還分不出是哪個網站。仍歡迎登記網站的主機名稱，有重大變更或故障時，我們才通知得到你。</li>
         <li><strong>登記</strong>：到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上產品名稱、網址 (網站；沒有網站的應用程式，給 Google Play 或 App Store 的頁面)、聯絡方式，以及 <code>User-Agent</code> 的開頭 (應用程式) 或網站的主機名稱 (網頁)。我們會登記到 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/downstreams.yaml">downstreams.yaml</a>。登記不是使用的前提，也不影響分流。</li>
       </ul>
-      <h2 class="h5 mt-4" id="copyright">版權與出處</h2>
+      <h2 class="h5 mt-4" id="copyright">版權與出處<a class="heading-anchor" href="#copyright" aria-label="這一段的連結">#</a></h2>
       <p>魯地圖的授權與散佈方式，請見<a href="https://rudymap.tw/">魯地圖官網</a>的「地圖版權與散佈說明」。地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>；台灣的等高線與高程主要來自內政部，馬祖、烏坵、北方三島來自 JAXA AW3D30。</p>
       <p>請標明魯地圖與說明網頁的網址 (例如「地圖：<a href="https://rudymap.tw/">魯地圖 rudymap.tw</a>」)，再加上下面的資料出處：</p>
       <ul>
@@ -296,7 +296,7 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
       </ul>
       <p>主題 (Mapsforge 主題與向量版樣式) 改自 Tobias Kühn 的 Elevate 主題，授權是 CC BY-NC-SA 3.0，原文在主題 zip 與樣式 zip 的 <code>License.txt</code>。應用程式收費時能不能用，見常見問題的<a href="/faq#paid-apps">這一題</a>。</p>
 
-      <h2 class="h5 mt-4" id="contact">聯絡我們</h2>
+      <h2 class="h5 mt-4" id="contact">聯絡我們<a class="heading-anchor" href="#contact" aria-label="這一段的連結">#</a></h2>
       <p>有任何問題，或想知道你的應用程式或網站在報告裡怎麼計算，請來信 <code>outdoorsafetylab 小老鼠 gmail 點 com</code>。程式與設定在 <a href="https://github.com/outdoorsafetylab/rudy-balancer">GitHub</a>，也歡迎開 issue。</p>
     </section>
   </main>

@@ -12,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
     crossorigin="anonymous"></script>
-  <link href="/app/app.css?v=4" rel="stylesheet">
+  <link href="/app/app.css?v=5" rel="stylesheet">
   <!-- What this page says about failover must match what the balancer does:
        update it in the same change as dao/file.go, controller/file.go,
        controller/affinity.go or the health check. -->
@@ -138,21 +138,21 @@
       <figcaption class="text-muted small">地圖檔 (整個下載，或線上分段讀取 PMTiles) 經入口轉址 (302)，由鏡像站直接送出；PNG 圖磚不經分流器，見<a href="#tiles">線上圖磚</a>。</figcaption>
     </figure>
 
-    <h2 class="h5 mt-4">兩個入口</h2>
+    <h2 class="h5 mt-4" id="entrances">兩個入口<a class="heading-anchor" href="#entrances" aria-label="這一段的連結">#</a></h2>
     <ul>
       <li><code>rudymap.tw</code> 是主要入口，<code>rudy.oslab.tw</code> 是備援入口。路徑相同，例如 <code>https://rudymap.tw/v1/hgtmix.zip</code> 和 <code>https://rudy.oslab.tw/v1/hgtmix.zip</code>。</li>
       <li>兩個入口是各自部署的分流器，網域與 DNS 由不同業者負責，所以其中一家的 DNS 出問題時，另一個入口仍查得到。</li>
       <li>兩個入口跑的是同一份程式，也在同一個雲端平台上：程式的錯誤或雲端平台的故障，兩個入口會一起受影響 (見下方失效模式)。</li>
     </ul>
 
-    <h2 class="h5 mt-4" id="mirrors">鏡像站</h2>
+    <h2 class="h5 mt-4" id="mirrors">鏡像站<a class="heading-anchor" href="#mirrors" aria-label="這一段的連結">#</a></h2>
     <ul>
       <li>鏡像站由志工架設，分散在不同的主機與網路業者。名單與各站權重在 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/mirrors.yaml">mirrors.yaml</a>，目前狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>。想架站的話見<a href="/mirrors">架設鏡像站</a>。</li>
       <li>魯地圖每次發版 (每週一次，<code>drops/</code> 底下的檔每天更新) 把檔案寫入上游：Cloudflare R2 上的一份。新加入的鏡像站用唯讀金鑰從上游同步，較早加入的站從各自原有的來源同步；時間由各站自行安排，所以發版後各站有先有後；還沒同步到新版的檔暫時不分到那站 (見<a href="#pick">分流器怎麼挑站</a>)。</li>
       <li>狀態頁也列出上游「Cloudflare R2 來源」。分流器同樣每 30 分鐘檢查它，但不會把下載轉到它。</li>
     </ul>
 
-    <h2 class="h5 mt-4" id="pick">分流器怎麼挑站</h2>
+    <h2 class="h5 mt-4" id="pick">分流器怎麼挑站<a class="heading-anchor" href="#pick" aria-label="這一段的連結">#</a></h2>
     <ol>
       <li>每 30 分鐘測一次每個站的每個檔。測不到的不挑，所以一站故障，最慢約 30 分鐘後就不會再被分到。有設每月流量額度的站，用完了也先不挑。</li>
       <li>同一個檔，修改時間比其他站舊的 (發版後還在同步) 先不挑，追上後自動恢復，避免同一個用戶端接連下載的地圖與主題一個新版、一個舊版。各檔分別判斷：某個檔的新版若只在這次分不到的站 (那個檔測試失敗，或那站超過流量額度)，這個檔暫時只分得到舊版，搭配的檔卻可能已是新版。要確定搭配，請比對檔案裡的版本。</li>
@@ -161,7 +161,7 @@
       <li>挑好後回 302 轉址，檔案由鏡像站直接送出。</li>
     </ol>
 
-    <h2 class="h5 mt-4" id="tiles">線上圖磚 (tiles.rudymap.tw)</h2>
+    <h2 class="h5 mt-4" id="tiles">線上圖磚 (tiles.rudymap.tw)<a class="heading-anchor" href="#tiles" aria-label="這一段的連結">#</a></h2>
     <ul>
       <li>跟地圖檔是兩套：看 PNG 圖磚時不經過分流器，也不用鏡像站。<code>tiles.rudymap.tw</code> 把每週的魯地圖 Mapsforge 地圖與主題畫成 PNG 圖磚。線上地圖也可以改用 PMTiles：它是地圖檔，跟其他檔一樣經分流器從鏡像站讀取 (分段讀，不必整個下載；測試中，見<a href="/developers#web-pmtiles">開發者整合</a>)。</li>
       <li>分兩層：請求先到 Cloudflare 的快取，快取裡有就直接回；沒有才問後面的圖磚服務。圖磚服務對地圖範圍內縮放層級 7–14 的圖磚直接回預先畫好的；其餘 (15–18，以及地圖範圍外) 是收到請求才當場畫，每張要多等一下，畫好之後同樣留在 Cloudflare 的快取裡。6 以下不提供，回 400。</li>
@@ -172,7 +172,7 @@
       <li>線上圖磚不在狀態頁上；故障時的影響見<a href="#failures">失效模式</a>。</li>
     </ul>
 
-    <h2 class="h5 mt-4" id="failures">失效模式</h2>
+    <h2 class="h5 mt-4" id="failures">失效模式<a class="heading-anchor" href="#failures" aria-label="這一段的連結">#</a></h2>
     <div class="table-responsive">
       <table class="table table-sm align-top">
         <thead>
@@ -219,7 +219,7 @@
 
     <p>應用程式連不上入口時依序怎麼退，見<a href="/developers#app-fallback">開發者整合</a>。</p>
 
-    <h2 class="h5 mt-4">狀態與報告</h2>
+    <h2 class="h5 mt-4" id="status">狀態與報告<a class="heading-anchor" href="#status" aria-label="這一段的連結">#</a></h2>
     <ul>
       <li><a href="https://rudymap.statuspage.io/">狀態頁</a>：各鏡像站與入口網站的即時狀態，以及過去的故障紀錄。</li>
       <li><a href="/reports">季度報告</a>：每季公開各鏡像站、各應用程式的下載量，向志工與圖資作者說明魯地圖的使用情況。</li>

@@ -12,7 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
     crossorigin="anonymous"></script>
-  <link href="/app/app.css?v=4" rel="stylesheet">
+  <link href="/app/app.css?v=5" rel="stylesheet">
 </head>
 
 <body class="bg-light">
@@ -38,37 +38,37 @@
   </header>
   <main class="container my-4 doc">
     <h1 class="h3">常見問題</h1>
-    <details class="mb-2">
-      <summary>我是山友，要怎麼開始使用魯地圖？</summary>
+    <details class="mb-2" id="start">
+      <summary>我是山友，要怎麼開始使用魯地圖？<a class="heading-anchor" href="#start" aria-label="這一題的連結">#</a></summary>
       <p class="mt-2">要在手機上離線使用 (戶外活動、沒有訊號時)，請到 <a href="/app">rudymap.tw/app</a> 選你用的應用程式，依程式內的指示安裝離線地圖。要在 QGIS、Locus、OruxMaps 這類軟體裡看線上地圖，請見<a href="https://tiles.rudymap.tw/#guide">魯地圖圖磚的使用方式</a>。本頁下面的問題主要是給網站或應用程式的開發者。</p>
     </details>
     <details class="mb-2" id="paid-apps">
-      <summary>應用程式有收費或廣告，可以用魯地圖嗎？可以直接下載主題嗎？</summary>
+      <summary>應用程式有收費或廣告，可以用魯地圖嗎？可以直接下載主題嗎？<a class="heading-anchor" href="#paid-apps" aria-label="這一題的連結">#</a></summary>
       <p class="mt-2">可以。魯地圖作者的認定是：只要不把魯地圖或主題 (風格檔) 做成付費功能，就不算收費。另外請標明魯地圖與說明網頁的網址 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/68">魯地圖作者的回覆</a>、<a href="https://github.com/alpha-rudy/taiwan-topo/issues/69">主題</a>)。</p>
       <p>主題改自 Tobias Kühn 的 Elevate 主題，授權是 CC BY-NC-SA 3.0。上面是魯地圖作者的認定，不代表 Tobias Kühn 的意見；用在商業應用程式時，建議自行向 Tobias Kühn 確認。</p>
     </details>
-    <details class="mb-2">
-      <summary>下載應該連到哪裡？</summary>
+    <details class="mb-2" id="download">
+      <summary>下載應該連到哪裡？<a class="heading-anchor" href="#download" aria-label="這一題的連結">#</a></summary>
       <p class="mt-2">連到分流器 <code>rudymap.tw</code>，盡量不要直接連鏡像站，分流器會依各站的情況分流 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/69">魯地圖作者的回覆</a>)。續傳要直接連轉到的那一站，兩個入口都連不上時也可以直連鏡像站，細節見<a href="/developers#app-download">開發者整合</a>。</p>
     </details>
-    <details class="mb-2">
-      <summary>可以自己把魯地圖畫成圖磚，放在自己的伺服器嗎？</summary>
+    <details class="mb-2" id="own-tiles">
+      <summary>可以自己把魯地圖畫成圖磚，放在自己的伺服器嗎？<a class="heading-anchor" href="#own-tiles" aria-label="這一題的連結">#</a></summary>
       <p class="mt-2">可以，條件同上：不把魯地圖做成付費功能，並標明出處 (<a href="https://github.com/alpha-rudy/taiwan-topo/issues/68">先例</a>)。</p>
     </details>
-    <details class="mb-2">
-      <summary>修改過內容還能叫魯地圖嗎？</summary>
+    <details class="mb-2" id="renaming">
+      <summary>修改過內容還能叫魯地圖嗎？<a class="heading-anchor" href="#renaming" aria-label="這一題的連結">#</a></summary>
       <p class="mt-2">不行。依授權條款，修改後再散佈要用容易區別的不同名稱，見<a href="https://rudymap.tw/">魯地圖官網</a>的「地圖版權與散佈說明」。</p>
     </details>
-    <details class="mb-2">
-      <summary>出處要怎麼標示？</summary>
+    <details class="mb-2" id="attribution">
+      <summary>出處要怎麼標示？<a class="heading-anchor" href="#attribution" aria-label="這一題的連結">#</a></summary>
       <p class="mt-2">見開發者整合的<a href="/developers#copyright">版權與出處</a>。</p>
     </details>
-    <details class="mb-2">
-      <summary>想加入鏡像站？</summary>
+    <details class="mb-2" id="join-mirrors">
+      <summary>想加入鏡像站？<a class="heading-anchor" href="#join-mirrors" aria-label="這一題的連結">#</a></summary>
       <p class="mt-2">見<a href="/mirrors">架設鏡像站</a>。</p>
     </details>
-    <details class="mb-2">
-      <summary>其他問題？</summary>
+    <details class="mb-2" id="other">
+      <summary>其他問題？<a class="heading-anchor" href="#other" aria-label="這一題的連結">#</a></summary>
       <p class="mt-2">到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開 issue，或來信 <code>outdoorsafetylab 小老鼠 gmail 點 com</code>。</p>
     </details>
   </main>
@@ -79,6 +79,13 @@
     <a href="https://github.com/outdoorsafetylab/rudy-balancer">GitHub</a><span id="version"></span>
   </footer>
   <script>
+    // A link to one question opens it.
+    function openFromHash() {
+      const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (el && el.tagName === "DETAILS") el.open = true;
+    }
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
     // Same footer as the portal: this year, and the deployed version from /v1/version.
     document.getElementById("year").textContent = new Date().getFullYear();
     fetch("/v1/version").then((r) => r.json()).then((v) => {
