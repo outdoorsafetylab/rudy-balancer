@@ -45,7 +45,7 @@ os.rename(portfile + '.tmp', portfile)
 httpd.serve_forever()
 EOF
 server=$!
-trap 'kill $server 2>/dev/null; wait $server 2>/dev/null || true; rm -rf "$tmp"' EXIT
+trap 'kill $server 2>/dev/null || true; wait $server 2>/dev/null || true; rm -rf "$tmp"' EXIT
 for _ in $(seq 50); do
     [ -s "$portfile" ] && break
     kill -0 "$server" 2>/dev/null || { echo "local server exited" >&2; exit 1; }
