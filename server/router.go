@@ -30,6 +30,7 @@ func newRouter() (*mux.Router, error) {
 		r.Path(page).Handler(webroot)
 		r.Path(page + "/").Handler(webroot)
 	}
+	addReportRoutes(r, webroot)
 
 	prefix := cfg.GetString("endpoint")
 	endpoint := r.PathPrefix(prefix).Subrouter()

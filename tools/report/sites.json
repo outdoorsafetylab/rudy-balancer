@@ -1,0 +1,37 @@
+{
+  "kcwu": {
+    "firestore": "kcwu",
+    "consented": true,
+    "display": "KC Wu",
+    "url": "https://moi.kcwu.csie.org/",
+    "platform": "HiNet 自架"
+  },
+  "Happyman": {
+    "firestore": "Happyman",
+    "consented": true,
+    "display": "Happyman",
+    "url": "https://map.happyman.idv.tw/rudy/",
+    "platform": "Cloudflare"
+  },
+  "Rex": {
+    "firestore": "Rex",
+    "consented": true,
+    "display": "Rex",
+    "url": "https://rudy.basecamp.tw/",
+    "platform": "Cloudflare"
+  },
+  "OSL": {
+    "firestore": "OSL",
+    "consented": true,
+    "display": "Outdoor Safety Lab",
+    "url": "https://oslab.tw/",
+    "platform": "AWS CloudFront"
+  },
+  "PeaKit": {
+    "firestore": "PeaKit",
+    "consented": true,
+    "display": "山盒 PeaKit",
+    "url": "https://peakit.tw/",
+    "platform": "Cloudflare R2"
+  }
+}

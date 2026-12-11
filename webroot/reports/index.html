@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/app/favicon.png">
+  <title>季度報告 - 魯地圖分流器</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+    crossorigin="anonymous"></script>
+  <link href="/app/app.css?v=4" rel="stylesheet">
+  <style>[v-cloak] { display: none; }</style>
+</head>
+
+<body class="bg-light">
+  <header>
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background-color: #3a4280;">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/app">魯地圖分流器</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+          aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarCollapse">
+          <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="/deployment">部署架構</a></li>
+            <li class="nav-item"><a class="nav-link" href="/developers">開發者整合</a></li>
+            <li class="nav-item"><a class="nav-link" href="/mirrors">架設鏡像站</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="/reports">季度報告</a></li>
+            <li class="nav-item"><a class="nav-link" href="/faq">常見問題</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main class="container my-4 doc" id="app" v-cloak>
+    <h1 class="h3">魯地圖季度報告</h1>
+    <p>
+      每季統計經由 rudymap.tw 分流的魯地圖下載，向圖資作者與鏡像站志工致謝。
+      給 app 開發者：請參考 <a href="/developers#app-user-agent">User-Agent 規範</a>。
+    </p>
+    <p v-if="error" class="text-muted">{{error}}</p>
+    <div v-else-if="!reports" class="text-center mt-5">
+      <div class="spinner-border text-primary" role="status"><span class="visually-hidden">載入中</span></div>
+    </div>
+    <div v-else class="list-group">
+      <a v-for="r in reports" :key="r.period" :href="'/reports/' + r.period"
+        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>
+          <strong>{{r.period}}</strong>
+          <span class="text-muted ms-2">{{r.start}} – {{r.end}}</span>
+          <span v-if="r.partial" class="badge bg-warning text-dark ms-2">進行中</span>
+        </span>
+        <span>每週平均 {{r.per_week.toLocaleString('zh-TW')}} 次下載</span>
+      </a>
+    </div>
+  </main>
+  <footer class="container text-muted small text-center my-4">
+    &copy; 2022&ndash;<span id="year">2026</span> <a href="https://rudymap.tw/">魯地圖</a> &middot;
+    <a href="https://outdoorsafetylab.org/">Outdoor Safety Lab</a> &middot;
+    <a href="/app/privacy">隱私權政策</a> &middot;
+    <a href="https://github.com/outdoorsafetylab/rudy-balancer">GitHub</a><span id="version"></span>
+  </footer>
+  <script>
+    // Same footer as the portal: this year, and the deployed version from /v1/version.
+    document.getElementById("year").textContent = new Date().getFullYear();
+    fetch("/v1/version").then((r) => r.json()).then((v) => {
+      const version = v.tag || v.commit;
+      if (version) document.getElementById("version").textContent = " \u00b7 (" + version + ")";
+    }).catch(() => {});
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.45/dist/vue.global.prod.js"
+    integrity="sha384-K2FjvpG1y48yCE+7CBPhnKc16ShPmT3dlNwvoA3dhjV18+L5ugI0P8PWPvdjm/Fa"
+    crossorigin="anonymous"></script>
+  <script>
+    Vue.createApp({
+      data() {
+        return { reports: null, error: '' };
+      },
+      mounted() {
+        fetch('/reports/index.json', { cache: 'no-cache' })
+          .then((res) => {
+            if (!res.ok) throw new Error(String(res.status));
+            return res.json();
+          })
+          .then((data) => { this.reports = data; })
+          .catch(() => { this.error = '目前還沒有報告。'; });
+      },
+    }).mount('#app');
+  </script>
+</body>
+
+</html>

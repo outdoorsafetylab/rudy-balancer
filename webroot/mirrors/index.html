@@ -32,6 +32,7 @@
             <li class="nav-item"><a class="nav-link" href="/deployment">部署架構</a></li>
             <li class="nav-item"><a class="nav-link" href="/developers">開發者整合</a></li>
             <li class="nav-item"><a class="nav-link active" aria-current="page" href="/mirrors">架設鏡像站</a></li>
+            <li class="nav-item"><a class="nav-link" href="/reports">季度報告</a></li>
             <li class="nav-item"><a class="nav-link" href="/faq">常見問題</a></li>
           </ul>
         </div>
@@ -111,7 +112,7 @@ if ($request_method = OPTIONS) {
     <ul>
       <li>每 30 分鐘對每個檔發一次 <code>HEAD</code>，5 秒內沒回應或不是 200 的檔，3 秒後再試一次，兩次都失敗才算這個檔測不到，這個檔先不分到你的站。同一站重試失敗累積 3 次後，這一輪其餘的檔仍各測一次，但不再重試；連續 3 個檔完全沒有回應 (逾時、連不上) 時，這一輪其餘的檔直接算測不到。</li>
       <li>某個檔的修改時間比其他站舊 (發版後還在同步)，這個檔也先不分到你的站，追上後自動恢復。</li>
-      <li>各站目前的狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>；全部的檔都測得到是正常，部分測不到是部分故障。每季各站的下載量在<a href="https://outdoorsafetylab.org/rudymap/reports">使用報告</a>。</li>
+      <li>各站目前的狀態在<a href="https://rudymap.statuspage.io/">狀態頁</a>；全部的檔都測得到是正常，部分測不到是部分故障。每季各站的下載量在<a href="/reports">季度報告</a>。</li>
     </ul>
     <h2 class="h5 mt-4" id="doctor">自我檢查</h2>
     <p>用 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/tools/mirror_doctor.py">mirror_doctor.py</a> 照健康檢查的方式檢查你的站：它從分流器取得要分流的檔案清單，逐一檢查有沒有這個檔、大小與修改時間是否跟上其他站、ETag、Range 與網頁讀取；資料夾則照你站上的 <code>md5sum.txt</code>，下載裡面每個檔比對 MD5。加 <code>--release</code> 會另外檢查 <code>md5sum.txt</code> 列出的其他每個檔在不在 (不比對 MD5，請在你的站上跑 <code>md5sum -c</code>)。最後列出失敗的檔，相同的警告合併成一行 (加 <code>--verbose</code> 看每個檔)。只需要 <code>python3</code>，不用另外安裝套件。</p>
