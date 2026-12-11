@@ -211,11 +211,16 @@ new maplibregl.Map({ container: "map", style,
           <li><strong>檢查有沒有新版，請用 <code>HEAD</code>。</strong><code>HEAD</code> 一樣會轉址，跟著轉址就能拿到鏡像站的 <code>Content-Length</code> 與修改時間，而且不會留下轉址紀錄。修改時間先看 <code>x-amz-meta-mtime</code> (Unix 秒數，可能帶小數，用物件儲存的站才有)，沒有再看 <code>Last-Modified</code>；兩者都捨去小數、取到整秒再比，否則同一份檔會被誤判成新版。分流器也用這個值排除還在同步的站。只有比上次下載時記下的時間晚才算有新版，相同或較早都不算 (可能分到還沒同步的站)。<code>ETag</code> 各站格式不同，不要拿來比。下載後可以再用檔案裡的版本確認 (向量版是地圖檔 metadata 的 <code>version</code>)；要讀地圖檔的 metadata，請對 <code>HEAD</code> 轉到的鏡像站網址發 <code>Range</code>，不要經 <code>rudymap.tw</code>，否則每次都會算成一次下載。</li>
           <li><strong>下載只 <code>GET</code> 一次。</strong>跟著轉址下載就好。需要先知道大小可以先發 <code>HEAD</code>，它不留紀錄；<code>GET</code> 可能分到另一站，以 <code>GET</code> 回應的 <code>Content-Length</code> 為準。</li>
           <li><strong>續傳直接打轉址後的鏡像站網址，並帶 <code>If-Range</code>。</strong>鏡像站都支援 <code>Range</code>。重新打 rudymap.tw 可能被派到另一個站，兩站的檔案可能暫時不同；同一站也可能在下載途中換成新一週的檔。續傳時帶 <code>If-Range</code>，值用第一次回應的 <code>ETag</code>：檔案沒換會回 206，換過了會回 200 整份檔，這時請從頭寫，不要接上。整份重新下載則可以重新經 rudymap.tw。</li>
-          <li><strong><code>rudymap.tw</code> 連不上時，改用備援入口 <code>rudy.oslab.tw</code>，</strong>路徑不變。</li>
             <li><strong>先確認空間。</strong>解開 zip 時要同時放 zip 與解出的檔，大約需要檔案兩倍的空間。</li>
         </ul>
         <p>同一個檔重複打 rudymap.tw，不但會留下重複的紀錄，每次還可能被派到不同的站。</p>
-        <p>兩個入口都連不上時的退路，見<a href="/deployment">部署架構</a>的「建議下游的退路順序」。</p>
+        <h3 class="h6 mt-3" id="app-fallback">入口連不上時</h3>
+        <ol>
+          <li><code>rudymap.tw</code>：連不上 (DNS 查不到、連線失敗、逾時) 或回 5xx 才換下一個。只看狀態碼即可，<code>HEAD</code> 也適用。</li>
+          <li><code>rudy.oslab.tw</code>：路徑不變，重試一次。兩個入口都回 502 時，多半是這次沒有可用的鏡像站 (見<a href="/deployment#failures">失效模式</a>)，兩個入口轉到的是同一批站，請保留手上的版本稍後再試，不必往下一步。</li>
+          <li>先前存下的鏡像站清單：平常下載成功時順便從兩個入口之一 (HTTPS) 讀一次 <a href="/v1/sites"><code>/v1/sites</code></a> 存起來，把它當成可以直接連的主機清單；兩個入口都連不上時，從中挑一站，用那一站每個檔的完整網址 (<code>Sources[].URL</code>，含各站的路徑前綴) 直接下載，不要只拿主機名稱接檔名。這樣做下載照常，只是那段期間沒有分流，也不會算進季度報告。</li>
+        </ol>
+        <p>轉址到鏡像站之後的失敗不必換入口：兩個入口轉到的是同一批鏡像站。</p>
       </section>
       <section data-detail data-kinds="app-mapsforge app-pmtiles app-tiles">
         <h2 class="h5 mt-4" id="app-user-agent">User-Agent：請標示應用程式名稱</h2>
