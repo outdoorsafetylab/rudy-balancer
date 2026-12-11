@@ -4,7 +4,7 @@
 #   tools/report/generate.py 2026-Q2   # writes the JSON first
 #   tools/report/card.sh 2026-Q2
 #
-# Serves webroot/ locally, with /reports/<period> mapped to the report page the
+# Serves webroot/ locally on a free port, with /reports/<period> mapped to the report page the
 # way server/router.go maps it, and screenshots /reports/<period>?card=1 into
 # webroot/reports/<period>.png. The PNG is committed so the report page's
 # og:image can point at it.
@@ -17,14 +17,19 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 out="$repo/webroot/reports/$period.png"
 [ -f "$repo/webroot/reports/$period.json" ] || { echo "run generate.py $period first" >&2; exit 1; }
 chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
-port="${PORT:-18765}"
 
+# The server binds a port the system picks (0) and writes it to $portfile
+# only once it is listening, so Chrome can only ever load this server: no
+# other service on a fixed port, and no screenshot if it fails to start.
+#
 # /usr/bin/python3, not whatever python3 is first on PATH: a Homebrew Python
 # (3.15, 2026-12) accepted the connection but never answered with this
 # handler, so Chrome timed out and wrote no PNG.
-/usr/bin/python3 - "$repo/webroot" "$port" <<'EOF' &
-import http.server, re, sys
-root, port = sys.argv[1], int(sys.argv[2])
+tmp="$(mktemp -d)"
+portfile="$tmp/port"
+/usr/bin/python3 - "$repo/webroot" "$portfile" <<'EOF' &
+import http.server, os, re, sys
+root, portfile = sys.argv[1], sys.argv[2]
 period = re.compile(r'^/reports/[0-9]{4}-(Q[1-4]|H[12]|Y)$')
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=root, **k)
@@ -33,26 +38,23 @@ class H(http.server.SimpleHTTPRequestHandler):
             s.path = '/reports/report.html'
         return super().send_head()
     def log_message(s, *a): pass
-http.server.ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()
+httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H)
+with open(portfile + '.tmp', 'w') as f:
+    f.write(str(httpd.server_address[1]))
+os.rename(portfile + '.tmp', portfile)
+httpd.serve_forever()
 EOF
 server=$!
-trap 'kill $server 2>/dev/null' EXIT
-# Wait for this server, not just any answer on the port: it must still be
-# running and serve this period's own JSON byte for byte. Another service on
-# the port, or a server that failed to start, stops here before Chrome
-# overwrites the PNG.
-json="$repo/webroot/reports/$period.json"
+trap 'kill $server 2>/dev/null; wait $server 2>/dev/null || true; rm -rf "$tmp"' EXIT
 for _ in $(seq 50); do
-    kill -0 "$server" 2>/dev/null || { echo "local server exited (is port $port taken? set PORT)" >&2; exit 1; }
-    if curl -sf "http://127.0.0.1:$port/reports/$period.json" | cmp -s - "$json"; then
-        ready=1
-        break
-    fi
+    [ -s "$portfile" ] && break
+    kill -0 "$server" 2>/dev/null || { echo "local server exited" >&2; exit 1; }
     sleep 0.2
 done
-[ -n "${ready:-}" ] || { echo "port $port is not serving $json (set PORT)" >&2; exit 1; }
+[ -s "$portfile" ] || { echo "local server did not start within 10 s" >&2; exit 1; }
+port="$(cat "$portfile")"
 
-"$chrome" --headless --disable-gpu --hide-scrollbars --user-data-dir="$(mktemp -d)" \
+"$chrome" --headless --disable-gpu --hide-scrollbars --user-data-dir="$tmp/chrome" \
     --window-size=1200,630 --virtual-time-budget=8000 --screenshot="$out" \
     "http://127.0.0.1:$port/reports/$period?card=1" 2>/dev/null
 echo "$out"
