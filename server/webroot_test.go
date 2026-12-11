@@ -291,7 +291,7 @@ func TestDocHeadingsLinkToThemselves(t *testing.T) {
 				t.Errorf("webroot/%s: <%s> without an id: %.60s", page, m[1], m[3])
 				continue
 			}
-			if !strings.Contains(m[3], `<a class="heading-anchor" href="#`+id[1]+`"`) {
+			if !regexp.MustCompile(`<a class="heading-anchor" href="#` + regexp.QuoteMeta(id[1]) + `"[^>]*>#</a>`).MatchString(m[3]) {
 				t.Errorf("webroot/%s: #%s has no link to itself", page, id[1])
 			}
 		}

@@ -81,7 +81,9 @@
   <script>
     // A link to one question opens it.
     function openFromHash() {
-      const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      let id;
+      try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+      const el = document.getElementById(id);
       if (el && el.tagName === "DETAILS") el.open = true;
     }
     openFromHash();
