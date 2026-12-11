@@ -52,7 +52,7 @@ func TestWebrootServesDirectoryIndex(t *testing.T) {
 // </html> once) puts the document in quirks mode and moves <head>, the icon
 // link included, into <body>, where browsers ignore it.
 func TestPortalPagesStartWithDoctype(t *testing.T) {
-	for _, page := range []string{"index.html", "app/privacy/index.html", "deployment/index.html", "developers/index.html", "faq/index.html"} {
+	for _, page := range []string{"index.html", "app/privacy/index.html", "deployment/index.html", "developers/index.html", "mirrors/index.html", "faq/index.html"} {
 		b, err := os.ReadFile(filepath.Join("..", "webroot", page))
 		if err != nil {
 			t.Fatal(err)
@@ -124,7 +124,7 @@ func TestDeploymentDiagramSelfStyled(t *testing.T) {
 // Cache-Control was set left browsers holding the old app.css for weeks, and a
 // new URL is the only way past that cached copy.
 func TestPagesUseVersionedStylesheet(t *testing.T) {
-	for _, page := range []string{"index.html", "app/privacy/index.html", "deployment/index.html", "developers/index.html", "faq/index.html"} {
+	for _, page := range []string{"index.html", "app/privacy/index.html", "deployment/index.html", "developers/index.html", "mirrors/index.html", "faq/index.html"} {
 		b, err := os.ReadFile(filepath.Join("..", "webroot", page))
 		if err != nil {
 			t.Fatal(err)
@@ -145,7 +145,7 @@ func TestPagesUseOneBootstrap(t *testing.T) {
     integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
     crossorigin="anonymous"></script>`
 	)
-	for _, page := range []string{"index.html", "app/privacy/index.html", "deployment/index.html", "developers/index.html", "faq/index.html"} {
+	for _, page := range []string{"index.html", "app/privacy/index.html", "deployment/index.html", "developers/index.html", "mirrors/index.html", "faq/index.html"} {
 		b, err := os.ReadFile(filepath.Join("..", "webroot", page))
 		if err != nil {
 			t.Fatal(err)
@@ -241,7 +241,7 @@ func TestDevelopersKindPicks(t *testing.T) {
 // The footer reads "© years 魯地圖 · Outdoor Safety Lab · ..." on every page:
 // Rudy Map is the first name after the copyright years.
 func TestFooterOrder(t *testing.T) {
-	for _, page := range []string{"index.html", "app/privacy/index.html", "deployment/index.html", "developers/index.html", "faq/index.html"} {
+	for _, page := range []string{"index.html", "app/privacy/index.html", "deployment/index.html", "developers/index.html", "mirrors/index.html", "faq/index.html"} {
 		b, err := os.ReadFile(filepath.Join("..", "webroot", page))
 		if err != nil {
 			t.Fatal(err)

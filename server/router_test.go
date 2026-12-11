@@ -223,7 +223,7 @@ func TestFolderRoute(t *testing.T) {
 	}
 }
 
-// /deployment and /developers are the balancer's own pages, served from the
+// /deployment, /developers, /mirrors and /faq are the balancer's own pages, served from the
 // webroot; the rest of the root still goes to Rudy Map's site on the mirrors.
 func TestDocumentationPages(t *testing.T) {
 	os.Setenv("MIRRORS_FILE", "../config/mirrors.yaml")
@@ -245,6 +245,8 @@ func TestDocumentationPages(t *testing.T) {
 		"/deployment/": "<title>部署架構 - 魯地圖分流器</title>",
 		"/developers":  "<title>開發者整合 - 魯地圖分流器</title>",
 		"/developers/": "<title>開發者整合 - 魯地圖分流器</title>",
+		"/mirrors":     "<title>架設鏡像站 - 魯地圖分流器</title>",
+		"/mirrors/":    "<title>架設鏡像站 - 魯地圖分流器</title>",
 		"/faq":         "<title>常見問題 - 魯地圖分流器</title>",
 		"/faq/":        "<title>常見問題 - 魯地圖分流器</title>",
 	} {
