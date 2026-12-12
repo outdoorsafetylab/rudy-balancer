@@ -280,6 +280,17 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
     </section>
 
     <section data-for-pane="web app" data-shared>
+      <h2 class="h5 mt-4" id="regions">台灣以外的地區<a class="heading-anchor" href="#regions" aria-label="這一段的連結">#</a></h2>
+      <p>除了台灣，魯地圖另有日本、阿爾卑斯、尼泊爾、印度、香港、濟州島、俄羅斯的 19 個山區，給山友看的清單與各地區的介紹頁在<a href="https://rudymap.tw/">魯地圖官網</a>的「其他國外山區」，每個地區的頁面是 <code>https://rudymap.tw/&lt;地區 id&gt;_topo.html</code> (例如 <a href="https://rudymap.tw/fujisan_topo.html">fujisan_topo.html</a>)。應用程式要列地區、找檔名，請讀 <a href="https://rudymap.tw/v1/rudymap_regions.json"><code>rudymap_regions.json</code></a>，它也列出每個地區的 id 與範圍。和台灣不同的地方：</p>
+      <ul>
+        <li>發行：台灣每週一次；其他地區不固定發行，各地區分開建置。地區有沒有新版，看它自己地圖檔 metadata 的 <code>version</code>，不要拿台灣的版本推。</li>
+        <li>等高線與高程：來自 JAXA AW3D30，不是內政部。莫斯科與聖彼得堡沒有等高線與高程檔，清單裡也沒有它們的高程檔。</li>
+        <li>線上圖磚：<code>tiles.rudymap.tw</code> 只有台灣。其他地區請用 Mapsforge 離線地圖或向量版。</li>
+        <li>出處：地圖檔 metadata 的 <code>attribution</code> 已依地區寫好 (例如富士山是 OpenStreetMap contributors 與 AW3D30 (JAXA))，照<a href="#copyright">版權與出處</a>標示即可。</li>
+      </ul>
+    </section>
+
+    <section data-for-pane="web app" data-shared>
       <h2 class="h5 mt-4" id="report">讓季度報告認得你<a class="heading-anchor" href="#report" aria-label="這一段的連結">#</a></h2>
       <p>我們每季公開<a href="/reports">季度報告</a>，向架設鏡像站的志工與圖資作者說明魯地圖被怎麼使用，報告裡會列出各應用程式的下載量；魯地圖有重大變更或故障時，也靠它通知各網站和應用程式的開發者。</p>
       <ul>
@@ -288,7 +299,7 @@ TrailMaps/1.4.2 (+https://example.org/)</code></pre>
         <li><strong>登記</strong>：到<a href="https://github.com/alpha-rudy/taiwan-topo/issues">魯地圖 GitHub</a> 開一個 issue，寫上產品名稱、網址 (網站；沒有網站的應用程式，給 Google Play 或 App Store 的頁面)、聯絡方式，以及 <code>User-Agent</code> 的開頭 (應用程式) 或網站的主機名稱 (網頁)。我們會登記到 <a href="https://github.com/outdoorsafetylab/rudy-balancer/blob/master/config/downstreams.yaml">downstreams.yaml</a>。登記不是使用的前提，也不影響分流。</li>
       </ul>
       <h2 class="h5 mt-4" id="copyright">版權與出處<a class="heading-anchor" href="#copyright" aria-label="這一段的連結">#</a></h2>
-      <p>魯地圖的授權與散佈方式，請見<a href="https://rudymap.tw/">魯地圖官網</a>的「地圖版權與散佈說明」。地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>；台灣的等高線與高程主要來自內政部，馬祖、烏坵、北方三島來自 JAXA AW3D30。</p>
+      <p>魯地圖的授權與散佈方式，請見<a href="https://rudymap.tw/">魯地圖官網</a>的「地圖版權與散佈說明」。地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>；台灣的等高線與高程主要來自內政部，馬祖、烏坵、北方三島來自 JAXA AW3D30；<a href="#regions">台灣以外的地區</a>來自 JAXA AW3D30。</p>
       <p>請標明魯地圖與說明網頁的網址 (例如「地圖：<a href="https://rudymap.tw/">魯地圖 rudymap.tw</a>」)，再加上下面的資料出處：</p>
       <ul>
         <li>線上圖磚：標示 tilejson 的 <code>attribution</code>。</li>
