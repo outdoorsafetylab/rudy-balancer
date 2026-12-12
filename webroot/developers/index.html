@@ -68,7 +68,7 @@ map.addLayer({ id: "rudy", type: "raster", source: "rudy" });</code></pre>
         <ul>
           <li>網頁本身不用設定 <code>User-Agent</code>。自己架的快取伺服器或後端程式來抓圖磚時，請帶上名稱、版本和聯絡網址，例如 <code>MySite/1.0 (+https://example.com/)</code>，魯地圖或圖磚服務有重大變更或故障時，我們才通知得到你。</li>
           <li>版本號不要寫死在網址裡。每週更新後，舊版號的圖磚會回 404，請重新讀 tilejson，或改用 <code>latest</code>。</li>
-          <li>只抓縮放層級 7–18 的圖磚，超出範圍會回 400。</li>
+          <li>只抓縮放層級 7–18 的圖磚，超出範圍會回 400。顯示不受這個限制：要放大超過 18，拿 18 層的圖磚放大來畫即可。</li>
           <li>目前不限制來源網站，但保留對大量或異常使用限制存取的權利。</li>
         </ul>
       </section>
@@ -138,7 +138,7 @@ new maplibregl.Map({ container: "map", style,
           <li>請照<a href="#app-user-agent">User-Agent 那段的格式</a>帶 <code>User-Agent</code>。</li>
             <li>從 tilejson 取得的圖磚網址，請確認主機是 <code>tiles.rudymap.tw</code> 再用。</li>
           <li>版本號不要寫死在網址裡。每週更新後，舊版號的圖磚會回 404，請重新讀 tilejson，或改用 <code>latest</code>。</li>
-          <li>只抓縮放層級 7–18 的圖磚，超出範圍會回 400。帶版本號的圖磚可以一直快取，<code>latest</code> 快取一天。</li>
+          <li>只抓縮放層級 7–18 的圖磚，超出範圍會回 400。顯示不受這個限制：要放大超過 18，拿 18 層的圖磚放大來畫即可。帶版本號的圖磚可以一直快取，<code>latest</code> 快取一天。</li>
           <li>tiles.rudymap.tw 不保證速度與可用性，沒有 SLA，也沒有備援入口；保留對大量或異常使用限制存取的權利。要在山上用，請改用離線地圖 (Mapsforge 或向量版)。</li>
         </ul>
       </section>
