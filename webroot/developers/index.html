@@ -125,13 +125,14 @@ new maplibregl.Map({ container: "map", style,
         <p>樣式 zip 裡的 <code>legend.json</code> 列出魯地圖的圖例項目：分類、名稱、說明與搜尋用的別名，每一項在 <code>legend/</code> 有一張 SVG 圖示。欄位見 <a href="https://github.com/alpha-rudy/taiwan-topo/blob/master/docs/legend/legend_json.md">legend.json 格式說明</a>。圖例依據的是 Mapsforge 主題，向量版共用同一份：<code>vector.drawn</code> 是 <code>no</code> 的項目向量版沒畫，請不要列；<code>partial</code> 只畫了一部分，原因在 <code>vector.note</code>。</p>
         <p><code>format</code> 是 <code>"rudymap-legend"</code>、<code>format_version</code> 是你認得的版本，而且 <code>version</code> 和樣式 metadata 的 <code>taiwan-topo:version</code> 相同，才顯示圖例；不同週的圖例可能對不上地圖。它跟樣式一樣每週換內容，請用 <code>cache: "no-cache"</code> 讀，<code>legend/</code> 也照 sprite 的方式避開快取。接著上面的範例：</p>
         <pre><code>const legend = await (await fetch(base + "legend.json", { cache: "no-cache" })).json();
-const ok = legend.format === "rudymap-legend" &amp;&amp; legend.format_version === 1
-  &amp;&amp; legend.version === style.metadata["taiwan-topo:version"];
-const items = ok ? legend.items.filter((it) =&gt; it.vector.drawn !== "no") : [];
-for (const cat of legend.categories) {
-  for (const it of items.filter((it) =&gt; it.category === cat.id)) {
-    const icon = new URL(it.swatch, base + "legend.json").href;   // SVG 圖示
-    // 顯示名稱、說明和圖示；partial 加上 it.vector.note
+if (legend.format === "rudymap-legend" &amp;&amp; legend.format_version === 1
+    &amp;&amp; legend.version === style.metadata["taiwan-topo:version"]) {   // 認不得就不顯示圖例
+  const items = legend.items.filter((it) =&gt; it.vector.drawn !== "no");
+  for (const cat of legend.categories) {
+    for (const it of items.filter((it) =&gt; it.category === cat.id)) {
+      const icon = new URL(it.swatch, base + "legend.json").href;   // SVG 圖示
+      // 顯示名稱、說明和圖示；partial 加上 it.vector.note
+    }
   }
 }</code></pre>
       </section>
